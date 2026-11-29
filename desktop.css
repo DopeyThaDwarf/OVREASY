@@ -1,0 +1,352 @@
+/* Desktop look: the colors VS Code gave the board (Dark Modern), plus Setup Center styles. */
+:root {
+    color-scheme: dark;
+    --vscode-font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --vscode-font-size: 13px;
+    --vscode-foreground: #cccccc;
+    --vscode-descriptionForeground: #9d9d9d;
+    --vscode-editor-background: #1f1f1f;
+    --vscode-editor-foreground: #cccccc;
+    --vscode-sideBar-background: #181818;
+    --vscode-widget-border: #313131;
+    --vscode-input-background: #313131;
+    --vscode-input-foreground: #cccccc;
+    --vscode-input-border: #3c3c3c;
+    --vscode-focusBorder: #0078d4;
+    --vscode-dropdown-background: #313131;
+    --vscode-dropdown-foreground: #cccccc;
+    --vscode-textLink-foreground: #4daafc;
+    --vscode-textLink-activeForeground: #4daafc;
+    --vscode-textPreformat-foreground: #d0d0d0;
+    --vscode-testing-iconPassed: #73c991;
+    --vscode-testing-iconFailed: #f14c4c;
+    --vscode-progressBar-background: #0078d4;
+    --vscode-editorHoverWidget-background: #202020;
+    --vscode-editorHoverWidget-foreground: #cccccc;
+    --vscode-button-secondaryHoverBackground: #3c3c3c;
+}
+
+html {
+    background: #181818;
+}
+
+body {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 20px 40px;
+    min-height: 100vh;
+}
+
+/* Setup is the last tab in the desktop app. */
+.tabs .desktop-setup-tab {
+    order: 99;
+}
+
+.setup-center {
+    display: grid;
+    gap: 14px;
+}
+
+.setup-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--soft);
+}
+
+.setup-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.setup-card h3 {
+    margin: 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.setup-card h3 small {
+    color: var(--vscode-descriptionForeground);
+    font-weight: normal;
+    font-size: 12px;
+}
+
+.setup-step {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ovr-gold);
+    color: var(--ovr-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.setup-pill {
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+}
+
+.setup-pill[data-state="ok"] { background: color-mix(in srgb, var(--success) 22%, transparent); color: #b8f0c9; border-color: color-mix(in srgb, var(--success) 50%, transparent); }
+.setup-pill[data-state="bad"] { background: color-mix(in srgb, var(--danger) 22%, transparent); color: #ffc4bf; border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+.setup-pill[data-state="checking"] { color: var(--ovr-gold); }
+.setup-pill[data-state="off"] { color: var(--vscode-descriptionForeground); }
+
+.setup-explain,
+.setup-note {
+    color: var(--vscode-descriptionForeground);
+    margin: 8px 0;
+    line-height: 1.45;
+}
+
+.setup-note {
+    font-size: 12px;
+}
+
+.setup-steps {
+    margin: 8px 0 10px;
+    padding-left: 22px;
+    line-height: 1.55;
+}
+
+.setup-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 8px 0;
+}
+
+.setup-row-end {
+    justify-content: flex-end;
+}
+
+.setup-row input[type="password"] {
+    flex: 1 1 260px;
+    min-height: 30px;
+    padding: 4px 8px;
+    color: var(--vscode-input-foreground);
+    background: var(--vscode-input-background);
+    border: 1px solid var(--vscode-input-border);
+    border-radius: 6px;
+}
+
+.setup-row select {
+    min-width: 220px;
+}
+
+.setup-path {
+    flex: 1 1 240px;
+    overflow-wrap: anywhere;
+}
+
+.setup-result {
+    margin: 6px 0;
+    min-height: 1.2em;
+    line-height: 1.45;
+}
+
+.setup-result[data-state="ok"] { color: #8fe0a8; }
+.setup-result[data-state="bad"] { color: #ff9d95; }
+
+.setup-check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
+/* The board's text boxes are full width; check boxes and sliders must not be. */
+input[type="checkbox"],
+input[type="radio"] {
+    width: auto;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--ovr-gold);
+}
+
+input[type="range"] {
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.setup-subhead {
+    margin: 18px 0 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ovr-gold);
+}
+
+.setup-version {
+    color: var(--vscode-descriptionForeground);
+    font-size: 12px;
+    text-align: center;
+}
+
+.desktop-dialog {
+    max-width: min(560px, calc(100vw - 32px));
+}
+
+.desktop-snapshot-list {
+    display: grid;
+    gap: 6px;
+    max-height: 50vh;
+    overflow: auto;
+    margin: 10px 0;
+}
+
+.desktop-snapshot {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    text-align: left;
+    padding: 8px 10px;
+}
+
+.desktop-snapshot small {
+    color: var(--vscode-descriptionForeground);
+}
+
+.desktop-snapshot[aria-selected="true"] {
+    outline: 2px solid var(--ovr-gold);
+}
+
+.desktop-update-countdown {
+    font-weight: 700;
+    color: var(--ovr-gold);
+}
+
+/* Small version marker: always visible, never in the way. */
+.desktop-version-badge {
+    position: fixed;
+    right: 10px;
+    bottom: 8px;
+    font-size: 11px;
+    color: #8b93b5;
+    opacity: 0.7;
+    z-index: 5;
+    background: none;
+    border: 0;
+    padding: 2px 4px;
+    min-height: 0;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+}
+
+.desktop-version-badge:hover,
+.desktop-version-badge:focus-visible {
+    opacity: 1;
+    color: var(--ovr-gold);
+}
+
+.setup-sound-row {
+    align-items: center;
+    gap: 12px;
+}
+
+.setup-sound-row input[type="range"] {
+    flex: 1 1 160px;
+    max-width: 260px;
+    accent-color: var(--ovr-gold);
+}
+
+.setup-sound-value {
+    min-width: 3.5em;
+    font-variant-numeric: tabular-nums;
+}
+
+.setup-update-row {
+    align-items: center;
+    gap: 12px;
+}
+
+.setup-update-row .setup-explain {
+    margin: 0;
+}
+
+@media (max-width: 520px) {
+    body {
+        padding: 12px 12px 36px;
+    }
+}
+
+/* Header buttons show a short word under the icon so nobody has to guess (the plus is Recover, not Add). */
+.topbar .icon-button.desktop-labelled {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 54px;
+    min-height: 42px;
+    padding: 3px 6px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1;
+}
+
+.desktop-header-icon {
+    font-size: 15px;
+}
+
+.desktop-header-label {
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.topbar .icon-button.desktop-labelled[hidden] {
+    display: none;
+}
+
+/* Roll back list: quiet rows, the picked one lights up, and each row says what that save changed. */
+.desktop-snapshot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    border: 1px solid var(--line);
+    color: var(--vscode-foreground);
+    background: var(--vscode-editor-background);
+}
+
+.desktop-snapshot:hover {
+    border-color: var(--ovr-gold);
+    background: color-mix(in srgb, var(--ovr-gold) 10%, var(--vscode-editor-background));
+}
+
+.desktop-snapshot[aria-selected="true"] {
+    color: #ffffff;
+    background: var(--ovr-green-deep, #2c6e57);
+}
+
+.desktop-snapshot-change {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--vscode-descriptionForeground);
+    overflow-wrap: anywhere;
+}
+
+.desktop-snapshot[aria-selected="true"] .desktop-snapshot-change,
+.desktop-snapshot[aria-selected="true"] small {
+    color: #e6f2ec;
+}

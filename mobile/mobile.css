@@ -1,0 +1,502 @@
+/* OVREasy Idea Board, phone layout. Loaded after the desktop styles and only changes what a phone needs:
+   thumb-sized controls, a sideways tab bar, safe areas around the notch, and the Models tab.
+   Colors come from the same --ovr-* theme, so the phone looks like the PC app. */
+
+:root {
+    --phone-tap: 44px;
+    --phone-gutter: 12px;
+    --vscode-font-size: 15px;
+}
+
+html.ib-phone,
+html.ib-phone body {
+    background: #181818;
+    overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgba(246, 187, 62, 0.18);
+}
+
+html.ib-phone body {
+    max-width: 100%;
+    padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + var(--phone-gutter)) calc(env(safe-area-inset-bottom) + 64px) calc(env(safe-area-inset-left) + var(--phone-gutter));
+    overflow-x: hidden;
+}
+
+/* Inputs at 16px stop iPhone Safari from zooming in when you tap them. */
+html.ib-phone input,
+html.ib-phone textarea,
+html.ib-phone select {
+    font-size: 16px;
+}
+
+html.ib-phone button,
+html.ib-phone select,
+html.ib-phone input[type="search"],
+html.ib-phone input[type="text"],
+html.ib-phone input[type="password"] {
+    min-height: var(--phone-tap);
+}
+
+html.ib-phone button {
+    touch-action: manipulation;
+}
+
+/* ---------- top bar ---------- */
+html.ib-phone .topbar {
+    margin: calc(-8px - env(safe-area-inset-top)) calc(-1 * var(--phone-gutter)) 0;
+    padding: calc(env(safe-area-inset-top) + 10px) var(--phone-gutter) 10px;
+    gap: 8px;
+}
+
+html.ib-phone .header-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    max-width: 100%;
+}
+
+html.ib-phone .header-actions::-webkit-scrollbar {
+    display: none;
+}
+
+html.ib-phone .topbar .icon-button.desktop-labelled {
+    min-width: 50px;
+    min-height: 44px;
+}
+
+html.ib-phone .phone-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+/* ---------- tabs: one sideways-scrolling row ---------- */
+html.ib-phone nav.tabs {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    gap: 6px;
+    margin: 6px calc(-1 * var(--phone-gutter)) 8px;
+    padding: calc(env(safe-area-inset-top) + 6px) var(--phone-gutter) 6px;
+    background: color-mix(in srgb, #181818 94%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--ovr-hairline);
+}
+
+html.ib-phone nav.tabs::-webkit-scrollbar {
+    display: none;
+}
+
+html.ib-phone nav.tabs .tab {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: var(--ovr-radius-pill);
+    white-space: nowrap;
+}
+
+html.ib-phone [data-phone-hidden] {
+    display: none !important;
+}
+
+html.ib-phone .tabs .desktop-setup-tab {
+    order: 99;
+}
+
+html.ib-phone .tabs .tab[data-tab="models"] {
+    order: 50;
+}
+
+/* ---------- board cards and dialogs ---------- */
+html.ib-phone .collapse-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+html.ib-phone .collapse-toolbar button {
+    flex: 1 1 auto;
+}
+
+html.ib-phone dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: auto;
+}
+
+html.ib-phone .setup-row {
+    flex-wrap: wrap;
+}
+
+html.ib-phone .setup-row input[type="password"] {
+    flex: 1 1 100%;
+}
+
+html.ib-phone .lessons-layout {
+    display: block;
+}
+
+html.ib-phone .lessons-index {
+    max-height: 40vh;
+    overflow: auto;
+    margin-bottom: 10px;
+}
+
+html.ib-phone img,
+html.ib-phone pre,
+html.ib-phone table {
+    max-width: 100%;
+}
+
+html.ib-phone pre {
+    overflow-x: auto;
+}
+
+/* Version badge sits above the home bar. */
+html.ib-phone .desktop-version-badge {
+    bottom: calc(env(safe-area-inset-bottom) + 8px);
+}
+
+/* ---------- install card ---------- */
+.phone-install-card {
+    border-color: var(--ovr-edge);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ovr-gold) 14%, transparent), var(--soft));
+}
+
+html.ib-installed .phone-install-card {
+    display: none;
+}
+
+.phone-steps {
+    margin: 6px 0 8px;
+    padding-left: 22px;
+    line-height: 1.55;
+}
+
+/* ---------- Models tab ---------- */
+.models-panel {
+    display: grid;
+    gap: 10px;
+}
+
+.models-panel[hidden] {
+    display: none;
+}
+
+.models-header h2 {
+    margin: 2px 0 4px;
+}
+
+.models-header p:last-child {
+    margin: 0;
+    color: var(--vscode-descriptionForeground);
+}
+
+.models-stage {
+    position: relative;
+    height: min(62vh, 520px);
+    min-height: 280px;
+    border: 1px solid var(--ovr-edge);
+    border-radius: var(--ovr-radius);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, #fff6e0 0%, #ffe29a 34%, #efa916 75%, #8a5a08 100%);
+    box-shadow: var(--ovr-shadow);
+    touch-action: none;
+}
+
+.models-stage[data-bg="dark"] {
+    background: radial-gradient(circle at 50% 35%, #3a342b 0%, #24211c 55%, #121110 100%);
+}
+
+.models-stage[data-bg="light"] {
+    background: linear-gradient(#ffffff, #e9e4da);
+}
+
+.models-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.models-empty-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    color: var(--ovr-ink);
+    pointer-events: none;
+}
+
+.models-stage[data-bg="dark"] .models-empty-stage {
+    color: var(--ovr-cream);
+}
+
+.models-stage.has-model .models-empty-stage {
+    display: none;
+}
+
+.models-egg {
+    font-size: 56px;
+    animation: models-wobble 2.6s var(--ovr-ease) infinite;
+}
+
+@keyframes models-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-9deg); }
+    40% { transform: rotate(7deg); }
+    60% { transform: rotate(-4deg); }
+}
+
+.models-stage-top {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.models-stage-top b {
+    padding: 4px 10px;
+    border-radius: var(--ovr-radius-pill);
+    color: var(--ovr-cream);
+    background: rgba(31, 79, 67, 0.82);
+    font-size: 14px;
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.models-stage-top b:empty {
+    display: none;
+}
+
+.models-stage-top button {
+    pointer-events: auto;
+    min-width: 40px;
+    min-height: 40px;
+    margin-left: auto;
+}
+
+.models-tools {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.models-tools::-webkit-scrollbar {
+    display: none;
+}
+
+.models-tools button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    border-radius: var(--ovr-radius-pill);
+    background: rgba(36, 33, 28, 0.86);
+    color: var(--ovr-cream);
+    border: 1px solid var(--ovr-edge);
+}
+
+.models-tools button[aria-pressed="true"] {
+    background: var(--ovr-green);
+    border-color: var(--ovr-gold);
+}
+
+.models-stage progress {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    width: calc(100% - 24px);
+    height: 10px;
+    accent-color: var(--ovr-green);
+}
+
+.models-stage.is-full {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+}
+
+.models-stage:fullscreen {
+    height: 100%;
+    border-radius: 0;
+}
+
+.models-status {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--vscode-descriptionForeground);
+}
+
+.models-status[data-kind="ok"] {
+    color: var(--success);
+}
+
+.models-status[data-kind="bad"] {
+    color: var(--danger);
+}
+
+.models-status[data-kind="warn"] {
+    color: var(--accent-strong);
+}
+
+.models-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+
+.models-facts:empty {
+    display: none;
+}
+
+.models-facts div {
+    padding: 6px 8px;
+    border-radius: var(--ovr-radius-sm);
+    background: var(--ovr-surface);
+    border: 1px solid var(--ovr-hairline);
+}
+
+.models-facts dt {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--vscode-descriptionForeground);
+}
+
+.models-facts dd {
+    margin: 2px 0 0;
+    color: var(--ovr-cream);
+    font-weight: 600;
+}
+
+.models-pick {
+    display: grid;
+    gap: 8px;
+}
+
+.models-pick-row {
+    display: flex;
+    gap: 6px;
+}
+
+.models-pick-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.models-file-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--phone-tap);
+    border-radius: 4px;
+    border: 1px dashed var(--ovr-edge);
+    color: var(--ovr-cream);
+    background: var(--ovr-surface);
+    cursor: pointer;
+}
+
+.models-file-button input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.models-list {
+    display: grid;
+    gap: 8px;
+}
+
+.models-group summary {
+    cursor: pointer;
+    padding: 8px 2px;
+    font-weight: 700;
+    color: var(--ovr-gold);
+}
+
+.models-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 10px 12px;
+    text-align: left;
+    border-radius: var(--ovr-radius);
+    background: var(--ovr-surface);
+    border: 1px solid var(--ovr-hairline);
+    color: var(--vscode-foreground);
+    transition: transform var(--ovr-fast) var(--ovr-ease), border-color var(--ovr-fast);
+}
+
+.models-item:active {
+    transform: scale(0.98);
+}
+
+.models-item.is-current {
+    border-color: var(--ovr-gold);
+    box-shadow: 0 0 0 1px var(--ovr-gold) inset;
+}
+
+.models-item-name {
+    font-weight: 600;
+    color: var(--ovr-cream);
+}
+
+.models-item-meta {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.models-empty {
+    color: var(--vscode-descriptionForeground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .models-egg {
+        animation: none;
+    }
+}
+
+/* Wider phones held sideways and tablets: model view beside the list. */
+@media (min-width: 820px) {
+    .models-panel {
+        grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+        align-items: start;
+    }
+
+    .models-header,
+    .models-status,
+    .models-facts {
+        grid-column: 1 / -1;
+    }
+}

@@ -1,0 +1,131 @@
+    <section id="recovery-panel" class="tab-panel setup-center" data-panel="recovery">
+        <div class="recovery-heading">
+            <p class="eyebrow">SETUP CENTER</p>
+            <h2>Everything the OVREasy Idea Board needs</h2>
+            <p>Do step 1 once on each PC. Everything else is optional.</p>
+        </div>
+
+        <section class="setup-card" aria-labelledby="setup-github-title">
+            <div class="setup-card-head">
+                <h3 id="setup-github-title"><span class="setup-step">1</span> Connect GitHub <small>(needed for sharing with your partner)</small></h3>
+                <span id="setup-github-status" class="setup-pill" data-state="checking">Checking...</span>
+            </div>
+            <p class="setup-explain">The board is shared through the <b>DopeyThaDwarf/Idea-Board</b> GitHub repository, the same one the VS Code extension uses. The app needs a GitHub key (a "token") so it can read and save that one file for you.</p>
+            <p class="setup-explain"><b>Easiest:</b> click <b>Sign in with GitHub</b>. If this PC already has Git, it uses the GitHub sign-in that's already there, or opens GitHub's normal sign-in window once.</p>
+            <div class="setup-row">
+                <button id="setup-git-sign-in" type="button">Sign in with GitHub</button>
+            </div>
+            <p class="setup-explain"><b>If that button doesn't work</b>, make a GitHub key instead:</p>
+            <ol class="setup-steps">
+                <li>Click <b>Open GitHub key page</b> below. GitHub opens in your web browser (sign in if it asks).</li>
+                <li>In <b>Note</b>, leave "OVREasy Idea Board". In <b>Expiration</b>, pick <b>No expiration</b> so you never have to do this again.</li>
+                <li>Leave the <b>repo</b> box ticked. Scroll to the bottom and click the green <b>Generate token</b> button.</li>
+                <li>Click the copy button next to the new key (it starts with <code>ghp_</code>).</li>
+                <li>Paste it in the box below and click <b>Save &amp; test</b>. Green means it works.</li>
+            </ol>
+            <div class="setup-row">
+                <button id="setup-open-token-page" type="button" class="secondary">Open GitHub key page</button>
+            </div>
+            <div class="setup-row">
+                <input id="setup-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your GitHub key here (ghp_...)" aria-label="GitHub key">
+                <button id="setup-save-token" type="button">Save &amp; test</button>
+            </div>
+            <p id="setup-github-result" class="setup-result" role="status"></p>
+            <div class="setup-row setup-row-end">
+                <button id="setup-test-again" type="button" class="secondary">Test again</button>
+                <button id="setup-remove-token" type="button" class="secondary">Remove saved key</button>
+            </div>
+            <p class="setup-note">The key is stored encrypted for your Windows account only, in your OVREasy Idea Board settings. It never leaves this PC except to talk to GitHub.</p>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-who-title">
+            <div class="setup-card-head">
+                <h3 id="setup-who-title"><span class="setup-step">2</span> Who is using this PC</h3>
+                <span id="setup-who-status" class="setup-pill" data-state="ok">Auto</span>
+            </div>
+            <p class="setup-explain">Leave this on <b>Automatic</b>. The app recognizes DopeyThaDwarf as Dopey and GourdCode as Gourds from the GitHub key.</p>
+            <div class="setup-row">
+                <select id="setup-who" aria-label="Who is using this PC">
+                    <option value="Auto">Automatic (from GitHub)</option>
+                    <option value="Dopey">Dopey</option>
+                    <option value="Gourds">Gourds</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-folder-title">
+            <div class="setup-card-head">
+                <h3 id="setup-folder-title"><span class="setup-step">3</span> OVREasy project folder <small>(optional)</small></h3>
+                <span id="setup-folder-status" class="setup-pill" data-state="off">Not set</span>
+            </div>
+            <p class="setup-explain">Only used by the <b>Review</b> tab (it reads the game's code, never changes it) and the <b>Open ROADMAP.md</b> button.</p>
+            <div class="setup-row">
+                <code id="setup-folder-path" class="setup-path">Not chosen</code>
+                <button id="setup-choose-folder" type="button" class="secondary">Choose folder...</button>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-app-title">
+            <div class="setup-card-head">
+                <h3 id="setup-app-title"><span class="setup-step">4</span> App options</h3>
+            </div>
+            <label class="setup-check"><input id="setup-startup" type="checkbox"> Start with Windows (opens quietly in the tray)</label>
+            <label class="setup-check"><input id="setup-tray" type="checkbox"> Keep running in the tray when I close the window</label>
+            <label class="setup-check"><input id="setup-notify" type="checkbox"> Tell me when my partner adds an idea or replies in a debate</label>
+            <label class="setup-check"><input id="setup-autosync" type="checkbox"> Check GitHub for changes automatically</label>
+            <label class="setup-check"><input id="setup-autoupdate" type="checkbox"> Install app updates automatically (asks you to save first)</label>
+            <label class="setup-check"><input id="setup-githubupdates" type="checkbox"> Get app updates through GitHub (the PC that builds the app shares each new version there)</label>
+            <p id="setup-githubupdates-status" class="setup-explain" hidden></p>
+            <div class="setup-row setup-update-row">
+                <button id="setup-check-updates" type="button">Check for updates</button>
+                <p id="setup-check-updates-result" class="setup-explain" role="status" aria-live="polite">Updates also arrive by themselves.</p>
+            </div>
+            <h4 id="setup-sound-title" class="setup-subhead">Egg sounds</h4>
+            <p class="setup-explain">Little egg sounds when you add, start or finish an idea. Eggward uses the same volume. Saved on this PC only.</p>
+            <label class="setup-check"><input id="setup-sound-on" type="checkbox"> Play egg sounds</label>
+            <div class="setup-row setup-sound-row">
+                <label for="setup-sound-volume">Volume</label>
+                <input id="setup-sound-volume" type="range" min="0" max="100" step="5" value="35">
+                <span id="setup-sound-volume-label" class="setup-sound-value">35%</span>
+                <button id="setup-sound-test" type="button" class="secondary">Play a test</button>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-ai-title">
+            <div class="setup-card-head">
+                <h3 id="setup-ai-title"><span class="setup-step">5</span> Where prompts go</h3>
+            </div>
+            <p class="setup-explain"><b>Discuss</b>, <b>Make Active</b> and <b>Walkthrough</b> come in pairs: press <b>Claude</b> or <b>VS Code</b> to pick where each prompt opens. This setting is for every other prompt. Prompts are always copied too, so you can paste them anywhere.</p>
+            <div class="setup-row">
+                <select id="setup-prompt-target" aria-label="Where prompts go">
+                    <option value="Claude">Claude (opens with the prompt filled in)</option>
+                    <option value="Copilot">Copilot (opens VS Code; paste into Copilot Chat)</option>
+                    <option value="Copy">Just copy it</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-safety-title">
+            <div class="setup-card-head">
+                <h3 id="setup-safety-title"><span class="setup-step">6</span> Your ideas are safe</h3>
+            </div>
+            <p id="setup-import" class="setup-explain"></p>
+            <p class="setup-explain">Every save keeps a backup and a timestamped copy. Nothing is ever deleted; old copies move to an archive folder. Use the <b>&#8634;</b> button on the board to roll back to any copy.</p>
+            <div class="setup-row">
+                <button id="setup-open-backups" type="button" class="secondary">Open backups folder</button>
+                <button id="setup-open-settings" type="button" class="secondary">Open settings folder</button>
+            </div>
+        </section>
+
+        <p class="setup-version" id="setup-version"></p>
+
+        <!-- The VS Code chat buttons are not used in the desktop app; kept hidden so the board script finds them. -->
+        <div hidden aria-hidden="true">
+            <strong id="recovery-workspace-name"></strong>
+            <code id="recovery-workspace-path"></code>
+            <button id="recovery-reopen-last" type="button" tabindex="-1"></button>
+            <button id="recovery-history" type="button" tabindex="-1"></button>
+            <button id="recovery-sessions" type="button" tabindex="-1"></button>
+            <button id="recovery-new-chat" type="button" tabindex="-1"></button>
+        </div>
+    </section>

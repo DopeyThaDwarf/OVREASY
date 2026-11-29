@@ -1,0 +1,25 @@
+<dialog id="desktop-snapshot-dialog" class="desktop-dialog">
+        <form method="dialog">
+            <h2>Restore a board snapshot</h2>
+            <p class="dialog-note">Pick a moment to roll the whole shared board back to. Ideas that were permanently removed stay removed. The current board is kept as a snapshot too, so this can be undone.</p>
+            <div id="desktop-snapshot-list" class="desktop-snapshot-list" role="listbox" aria-label="Board snapshots"></div>
+            <div class="dialog-actions">
+                <button id="desktop-snapshot-cancel" type="button" class="secondary">Cancel</button>
+                <button id="desktop-snapshot-restore" type="button" class="danger-action" disabled>Restore this snapshot</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="desktop-update-dialog" class="desktop-dialog">
+        <form method="dialog">
+            <h2>Update ready: version <span id="desktop-update-version"></span></h2>
+            <p>Save anything you're typing now. OVREasy Idea Board will close and reopen by itself on the new version. Your ideas are kept.</p>
+            <p class="desktop-update-countdown" id="desktop-update-countdown"></p>
+            <div class="dialog-actions">
+                <button id="desktop-update-later" type="button" class="secondary">Remind me later</button>
+                <button id="desktop-update-now" type="button">Update &amp; Restart now</button>
+            </div>
+        </form>
+    </dialog>
+
+    <button id="desktop-version-badge" type="button" class="desktop-version-badge" title="Check for updates"></button>

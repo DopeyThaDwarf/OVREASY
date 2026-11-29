@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com https://*.githubusercontent.com; worker-src 'self' blob:; manifest-src 'self';">
+    <meta name="theme-color" content="#181818">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Idea Board">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="media/styles.css">
+    <link rel="stylesheet" href="desktop.css">
+    <link rel="stylesheet" href="fx/eggFx.css">
+    <link rel="stylesheet" href="ovi/ovi.css">
+    <link rel="stylesheet" href="mobile/mobile.css">
+    <title>OVREasy Idea Board</title>
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">OVREASY</p>
+            <h1>Idea Board</h1>
+            <span id="access-mode" class="access-mode" hidden></span>
+            <span id="board-location" class="board-location" hidden></span>
+            <span id="sync-state" class="sync-state" data-status="idle">Local board</span>
+        </div>
+        <div id="board-header-actions" class="header-actions" hidden>
+            <button id="toggle-idea-lab" class="icon-button" title="Show or hide local Idea Lab" aria-label="Show or hide local Idea Lab" aria-pressed="false" hidden>&#9883;</button>
+            <button id="undo" class="icon-button" title="Undo the last board change (Ctrl+Z)" aria-label="Undo last board change" disabled>&#8630;</button>
+            <button id="recover-missing" class="icon-button" title="Recover ideas missing without a Trash record" aria-label="Recover missing ideas from board history">&#10010;</button>
+            <button id="restore-snapshot" class="icon-button" title="Restore a board snapshot" aria-label="Restore board snapshot">&#8634;</button>
+            <button id="copy-board" class="icon-button" title="Copy the complete board as Markdown" aria-label="Copy complete board">&#10697;</button>
+            <button id="open-roadmap" class="icon-button" title="Open ROADMAP.md" aria-label="Open roadmap">&#128196;</button>
+            <button id="refresh" class="icon-button" title="Refresh board" aria-label="Refresh board">&#8635;</button>
+        </div>
+    </header>
+
+    <div id="collaborator-strip" class="collaborator-strip" aria-live="polite"></div>
+
+    <nav class="tabs" aria-label="OVREasy Idea Board views">
+        <button class="tab is-selected desktop-setup-tab" data-tab="recovery" aria-selected="true" title="Connect GitHub, choose your OVREasy folder and app options (Alt+1)">Setup</button>
+        <button class="tab" data-tab="board" data-planning-tab aria-selected="false" title="Manage OVREasy ideas linked to AI work (Alt+2)" hidden>Ideas</button>
+        <button class="tab" data-tab="pulse" data-planning-tab aria-selected="false" title="View OVREasy project momentum (Alt+3)" hidden>Overview</button>
+        <button class="tab" data-tab="generator" data-planning-tab aria-selected="false" title="Generate unused OVREasy-specific ideas" hidden>Idea Lab</button>
+        <button class="tab" data-tab="debates" data-planning-tab aria-selected="false" title="Open OVREasy shared debates (Alt+4)" hidden>Debates</button>
+        <button class="tab" data-tab="review" data-planning-tab aria-selected="false" title="Scan OVREasy code and workspace organization (Alt+5)" hidden>Review</button>
+        <button class="tab" data-tab="trash" data-planning-tab aria-selected="false" title="Recover OVREasy ideas deleted within the last 30 days (Alt+6)" hidden>Trash</button>
+        <button class="tab" data-tab="lessons" data-planning-tab aria-selected="false" title="Read the OVREasy lessons and helper logs (Alt+8)" hidden>Lessons &amp; Logs</button>
+        <button class="tab" data-tab="models" data-planning-tab aria-selected="false" title="Look at OVREasy's 3D models" hidden>Models</button>
+        <button class="tab" data-tab="help" data-planning-tab aria-selected="false" title="View OVREasy planning help and keyboard shortcuts (Alt+7)" hidden>Planning Help</button>
+    </nav>
+
+    <div id="collapse-toolbar" class="collapse-toolbar" aria-label="Current view display controls" hidden>
+        <button id="expand-all" class="secondary" title="Expand all sections in the current tab">Expand all</button>
+        <button id="collapse-all" class="secondary" title="Collapse all sections in the current tab">Collapse all</button>
+        <button id="reset-view" class="secondary" title="Clear search and filters, show all statuses, and expand this tab">Reset View</button>
+    </div>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <section id="recovery-panel" class="tab-panel setup-center" data-panel="recovery">
+        <div class="recovery-heading">
+            <p class="eyebrow">SETUP CENTER</p>
+            <h2>Everything the OVREasy Idea Board needs</h2>
+            <p>Do step 1 once on each PC. Everything else is optional.</p>
+        </div>
+
+        <section class="setup-card" aria-labelledby="setup-github-title">
+            <div class="setup-card-head">
+                <h3 id="setup-github-title"><span class="setup-step">1</span> Connect GitHub <small>(needed for sharing with your partner)</small></h3>
+                <span id="setup-github-status" class="setup-pill" data-state="checking">Checking...</span>
+            </div>
+            <p class="setup-explain">The board is shared through the <b>DopeyThaDwarf/Idea-Board</b> GitHub repository, the same one the VS Code extension uses. The app needs a GitHub key (a "token") so it can read and save that one file for you.</p>
+            <p class="setup-explain"><b>Easiest:</b> click <b>Sign in with GitHub</b>. If this PC already has Git, it uses the GitHub sign-in that's already there, or opens GitHub's normal sign-in window once.</p>
+            <div class="setup-row">
+                <button id="setup-git-sign-in" type="button">Sign in with GitHub</button>
+            </div>
+            <p class="setup-explain"><b>If that button doesn't work</b>, make a GitHub key instead:</p>
+            <ol class="setup-steps">
+                <li>Click <b>Open GitHub key page</b> below. GitHub opens in your web browser (sign in if it asks).</li>
+                <li>In <b>Note</b>, leave "OVREasy Idea Board". In <b>Expiration</b>, pick <b>No expiration</b> so you never have to do this again.</li>
+                <li>Leave the <b>repo</b> box ticked. Scroll to the bottom and click the green <b>Generate token</b> button.</li>
+                <li>Click the copy button next to the new key (it starts with <code>ghp_</code>).</li>
+                <li>Paste it in the box below and click <b>Save &amp; test</b>. Green means it works.</li>
+            </ol>
+            <div class="setup-row">
+                <button id="setup-open-token-page" type="button" class="secondary">Open GitHub key page</button>
+            </div>
+            <div class="setup-row">
+                <input id="setup-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your GitHub key here (ghp_...)" aria-label="GitHub key">
+                <button id="setup-save-token" type="button">Save &amp; test</button>
+            </div>
+            <p id="setup-github-result" class="setup-result" role="status"></p>
+            <div class="setup-row setup-row-end">
+                <button id="setup-test-again" type="button" class="secondary">Test again</button>
+                <button id="setup-remove-token" type="button" class="secondary">Remove saved key</button>
+            </div>
+            <p class="setup-note">The key is stored encrypted for your Windows account only, in your OVREasy Idea Board settings. It never leaves this PC except to talk to GitHub.</p>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-who-title">
+            <div class="setup-card-head">
+                <h3 id="setup-who-title"><span class="setup-step">2</span> Who is using this PC</h3>
+                <span id="setup-who-status" class="setup-pill" data-state="ok">Auto</span>
+            </div>
+            <p class="setup-explain">Leave this on <b>Automatic</b>. The app recognizes DopeyThaDwarf as Dopey and GourdCode as Gourds from the GitHub key.</p>
+            <div class="setup-row">
+                <select id="setup-who" aria-label="Who is using this PC">
+                    <option value="Auto">Automatic (from GitHub)</option>
+                    <option value="Dopey">Dopey</option>
+                    <option value="Gourds">Gourds</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-folder-title">
+            <div class="setup-card-head">
+                <h3 id="setup-folder-title"><span class="setup-step">3</span> OVREasy project folder <small>(optional)</small></h3>
+                <span id="setup-folder-status" class="setup-pill" data-state="off">Not set</span>
+            </div>
+            <p class="setup-explain">Only used by the <b>Review</b> tab (it reads the game's code, never changes it) and the <b>Open ROADMAP.md</b> button.</p>
+            <div class="setup-row">
+                <code id="setup-folder-path" class="setup-path">Not chosen</code>
+                <button id="setup-choose-folder" type="button" class="secondary">Choose folder...</button>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-app-title">
+            <div class="setup-card-head">
+                <h3 id="setup-app-title"><span class="setup-step">4</span> App options</h3>
+            </div>
+            <label class="setup-check"><input id="setup-startup" type="checkbox"> Start with Windows (opens quietly in the tray)</label>
+            <label class="setup-check"><input id="setup-tray" type="checkbox"> Keep running in the tray when I close the window</label>
+            <label class="setup-check"><input id="setup-notify" type="checkbox"> Tell me when my partner adds an idea or replies in a debate</label>
+            <label class="setup-check"><input id="setup-autosync" type="checkbox"> Check GitHub for changes automatically</label>
+            <label class="setup-check"><input id="setup-autoupdate" type="checkbox"> Install app updates automatically (asks you to save first)</label>
+            <label class="setup-check"><input id="setup-githubupdates" type="checkbox"> Get app updates through GitHub (the PC that builds the app shares each new version there)</label>
+            <p id="setup-githubupdates-status" class="setup-explain" hidden></p>
+            <div class="setup-row setup-update-row">
+                <button id="setup-check-updates" type="button">Check for updates</button>
+                <p id="setup-check-updates-result" class="setup-explain" role="status" aria-live="polite">Updates also arrive by themselves.</p>
+            </div>
+            <h4 id="setup-sound-title" class="setup-subhead">Egg sounds</h4>
+            <p class="setup-explain">Little egg sounds when you add, start or finish an idea. Eggward uses the same volume. Saved on this PC only.</p>
+            <label class="setup-check"><input id="setup-sound-on" type="checkbox"> Play egg sounds</label>
+            <div class="setup-row setup-sound-row">
+                <label for="setup-sound-volume">Volume</label>
+                <input id="setup-sound-volume" type="range" min="0" max="100" step="5" value="35">
+                <span id="setup-sound-volume-label" class="setup-sound-value">35%</span>
+                <button id="setup-sound-test" type="button" class="secondary">Play a test</button>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-ai-title">
+            <div class="setup-card-head">
+                <h3 id="setup-ai-title"><span class="setup-step">5</span> Where prompts go</h3>
+            </div>
+            <p class="setup-explain"><b>Discuss</b>, <b>Make Active</b> and <b>Walkthrough</b> come in pairs: press <b>Claude</b> or <b>VS Code</b> to pick where each prompt opens. This setting is for every other prompt. Prompts are always copied too, so you can paste them anywhere.</p>
+            <div class="setup-row">
+                <select id="setup-prompt-target" aria-label="Where prompts go">
+                    <option value="Claude">Claude (opens with the prompt filled in)</option>
+                    <option value="Copilot">Copilot (opens VS Code; paste into Copilot Chat)</option>
+                    <option value="Copy">Just copy it</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="setup-card" aria-labelledby="setup-safety-title">
+            <div class="setup-card-head">
+                <h3 id="setup-safety-title"><span class="setup-step">6</span> Your ideas are safe</h3>
+            </div>
+            <p id="setup-import" class="setup-explain"></p>
+            <p class="setup-explain">Every save keeps a backup and a timestamped copy. Nothing is ever deleted; old copies move to an archive folder. Use the <b>&#8634;</b> button on the board to roll back to any copy.</p>
+            <div class="setup-row">
+                <button id="setup-open-backups" type="button" class="secondary">Open backups folder</button>
+                <button id="setup-open-settings" type="button" class="secondary">Open settings folder</button>
+            </div>
+        </section>
+
+        <p class="setup-version" id="setup-version"></p>
+
+        <!-- The VS Code chat buttons are not used in the desktop app; kept hidden so the board script finds them. -->
+        <div hidden aria-hidden="true">
+            <strong id="recovery-workspace-name"></strong>
+            <code id="recovery-workspace-path"></code>
+            <button id="recovery-reopen-last" type="button" tabindex="-1"></button>
+            <button id="recovery-history" type="button" tabindex="-1"></button>
+            <button id="recovery-sessions" type="button" tabindex="-1"></button>
+            <button id="recovery-new-chat" type="button" tabindex="-1"></button>
+        </div>
+    </section>
+
+    <section id="board-panel" class="tab-panel" data-panel="board" hidden>
+    <details class="feature-hints" data-collapse-key="board-hints" data-default-open="false">
+        <summary>Board hints &amp; every control</summary>
+        <ul>
+            <li><b>Capture:</b> enter a title and optional notes; optionally add it to Queue or assign it to yourself. The live label previews automatic classification.</li>
+            <li><b>Find:</b> search title, notes, or category; combine status, category, creator, and assignee filters.</li>
+            <li><b>Organize:</b> Automatic categories follow title and notes. Lock a category when Auto-organize should leave it unchanged.</li>
+            <li><b>Idea buttons:</b> Edit, Copy, Discuss with Claude or Copilot, Make Active, Queue, Remove from Queue, reorder arrows, Done/Reopen, and Delete.</li>
+            <li><b>Workflow:</b> Generate Walkthrough copies the Active task prompt for Claude or Copilot. Complete &amp; Start Next promotes queue position 1.</li>
+            <li><b>Several Active tasks:</b> you and your partner can each have as many Active tasks as you like. Each one shows who started it, and Back to My Queue puts one down for later.</li>
+            <li><b>Keys:</b> <kbd>/</kbd> search, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</li>
+        </ul>
+    </details>
+    <section class="board-tool quick-bar" aria-label="New idea and search">
+    <form id="capture-form" class="capture">
+        <label for="capture-title">New Idea</label>
+        <div class="capture-row">
+            <input id="capture-title" name="title" maxlength="120" placeholder="New idea... (Enter to add)" autocomplete="off" title="Idea title; its words help choose an automatic category" required>
+            <button type="submit" title="Add idea" aria-label="Add idea">+</button>
+        </div>
+        <details class="capture-more" data-collapse-key="board-new-idea" data-default-open="false">
+        <summary>Notes, category &amp; where it goes</summary>
+        <textarea id="capture-details" maxlength="4000" rows="2" placeholder="Optional notes, behavior, or reason" title="Optional details used by search, AI prompts, and automatic classification"></textarea>
+        <div class="capture-options">
+            <span id="category-preview">Auto: General</span>
+            <label for="capture-category">Category</label>
+            <select id="capture-category" title="Choose automatic classification or a fixed category"></select>
+            <label for="capture-destination">Destination</label>
+            <select id="capture-destination" title="Choose where this new idea should begin">
+                <option value="inbox">Inbox</option>
+                <option value="mine">My Queue</option>
+                <option value="shared">Shared Queue</option>
+                <option value="other">Other Collaborator Queue</option>
+            </select>
+        </div>
+        </details>
+    </form>
+        <div class="search-row">
+            <span class="search-icon" aria-hidden="true">&#128269;</span>
+            <input id="search" type="search" placeholder="Search ideas  /" autocomplete="off" title="Search titles, notes, and categories; press / to focus">
+            <button id="clear-search" class="icon-button" title="Clear search" aria-label="Clear search">&#215;</button>
+        </div>
+    </section>
+
+    <details class="board-tool collapsible-section" data-collapse-key="board-filters" data-default-open="false">
+        <summary><span>Filters &amp; Stats</span><b>View</b></summary>
+    <section class="command-deck" aria-label="Board tools">
+        <div class="filter-row">
+            <select id="status-filter" aria-label="Filter by status" title="Show ideas from one workflow status">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="queue">Queue</option>
+                <option value="inbox">Inbox</option>
+                <option value="done">Done</option>
+            </select>
+            <select id="category-filter" aria-label="Filter by category" title="Show ideas from one category">
+                <option value="all">All categories</option>
+            </select>
+            <select id="collaborator-filter" aria-label="Filter by creator" title="Show ideas created by one collaborator">
+                <option value="all">Created by anyone</option>
+                <option value="Dopey">Created by Dopey</option>
+                <option value="Gourds">Created by Gourds</option>
+                <option value="Unknown">Older unattributed ideas</option>
+            </select>
+            <select id="assignee-filter" aria-label="Filter by assignee" title="Show ideas assigned to one collaborator">
+                <option value="all">All assignees</option>
+                <option value="me">Assigned to me</option>
+                <option value="Dopey">Assigned to Dopey</option>
+                <option value="Gourds">Assigned to Gourds</option>
+                <option value="Both">Assigned to both</option>
+                <option value="Unassigned">Unassigned</option>
+            </select>
+            <button id="organize" class="secondary" title="Reclassify auto-managed ideas from their text">Auto-organize</button>
+        </div>
+        <div id="stats" class="stats"></div>
+    </section>
+    </details>
+
+    <main id="board" aria-live="polite"></main>
+    </section>
+
+    <section id="pulse-panel" class="tab-panel" data-panel="pulse" hidden>
+        <details class="feature-hints" data-collapse-key="overview-hints" data-default-open="false">
+            <summary>Overview hints &amp; every control</summary>
+            <ul>
+                <li><b>Momentum:</b> see Active, Queue, Inbox, Done, overall completion, and the first queued task at a glance.</li>
+                <li><b>Categories:</b> compare where ideas are accumulating so neglected areas or an oversized backlog are visible.</li>
+                <li><b>Inbox Spotlight:</b> rediscover one existing unscheduled idea without creating a duplicate. Reroll avoids the current card.</li>
+                <li><b>Act:</b> discuss the spotlight with Claude or Copilot, append it to Queue, or make it Active using the same Board workflow and Undo history.</li>
+                <li><b>Walkthrough:</b> use Generate Walkthrough under Active to copy a detailed prompt in one click, ready to paste into Claude or Copilot.</li>
+            </ul>
+        </details>
+        <div class="pulse-header">
+            <p class="eyebrow">PROJECT OVERVIEW</p>
+            <h2>What is moving?</h2>
+            <p>A compact reading of the board you already maintain.</p>
+        </div>
+        <div id="pulse-stats" class="pulse-stats"></div>
+        <details class="pulse-section collapsible-section" data-collapse-key="overview-now-next" data-default-open="true" open>
+            <summary>Now &amp; Next</summary>
+            <div id="pulse-flow" class="pulse-flow"></div>
+        </details>
+        <details class="pulse-section collapsible-section" data-collapse-key="overview-category-balance" data-default-open="false">
+            <summary>Category Balance</summary>
+            <div id="pulse-categories" class="pulse-categories"></div>
+            <div id="pulse-category-chart" class="pulse-category-chart"></div>
+        </details>
+        <details class="pulse-section spotlight-section collapsible-section" data-collapse-key="overview-inbox-spotlight" data-default-open="false">
+            <summary>Inbox Spotlight</summary>
+            <div class="pulse-section-actions">
+                <button id="reroll-spotlight" class="icon-button" title="Show another Inbox idea" aria-label="Show another Inbox idea">&#8635;</button>
+            </div>
+            <div id="pulse-spotlight" aria-live="polite"></div>
+        </details>
+    </section>
+
+    <section id="generator-panel" class="tab-panel" data-panel="generator" hidden>
+        <details class="feature-hints" data-collapse-key="idea-lab-hints" data-default-open="false">
+            <summary>Idea Lab hints &amp; every control</summary>
+            <ul>
+                <li><b>Reroll:</b> draw another curated OVREasy idea or press <kbd>R</kbd>. Suggestions do not repeat during a cycle, then the pool automatically loops forever.</li>
+                <li><b>Idea type:</b> narrow the catalog before rolling. Maps and Weapons guarantee those concepts; Workspace &amp; Code includes cleanup, organization, and tests.</li>
+                <li><b>Freshness:</b> Active, Queue, Inbox, Done, source IDs, and similar titles are all checked before display and again before save.</li>
+                <li><b>Cycles:</b> every type remembers its own cycle number, seen ideas, and last roll. A new cycle avoids immediately repeating the previous card.</li>
+                <li><b>Board safety:</b> Active, Queue, Inbox, and Done ideas remain excluded across every cycle. Only viewed-but-unsaved ideas loop again.</li>
+                <li><b>Save:</b> place the suggestion in Inbox for later or append it to Queue. Copy sends a clean summary to the clipboard.</li>
+                <li><b>Labels:</b> the left label is its catalog category; the right label describes the idea's style. Saved catalog categories begin locked so their curated classification remains stable.</li>
+            </ul>
+        </details>
+        <div class="lab-intro">
+            <p class="eyebrow">OVREASY IDEA LAB</p>
+            <h2>Crack open a new idea</h2>
+            <p>Suggestions are curated for this project and checked against Active, Queue, Inbox, Done, and ideas seen during this roll cycle.</p>
+        </div>
+
+        <label class="generator-type-label" for="generator-type">Idea type</label>
+        <select id="generator-type" class="generator-type" title="Choose which kind of OVREasy idea to generate"></select>
+
+        <article id="generated-card" class="generator-card category-general" aria-live="polite">
+            <div class="generator-window">
+                <div class="generator-meta">
+                    <span id="generated-category" class="category">Ready</span>
+                    <span id="generated-flavor" class="flavor">Idea Lab</span>
+                </div>
+                <h3 id="generated-title">Press Reroll to generate an idea</h3>
+                <p id="generated-details">The generator avoids known and previously completed board ideas.</p>
+            </div>
+            <div class="generator-actions">
+                <button id="reroll-idea" title="Generate another idea (R)">&#8635; Reroll</button>
+                <button id="copy-generated" class="secondary" title="Copy this generated idea and its details" disabled>Copy Idea</button>
+                <button id="save-generated-inbox" class="secondary" title="Store this idea in Inbox for later" disabled>Save to Inbox</button>
+                <button id="save-generated-queue" title="Append this idea to your queue" disabled>My Queue</button>
+            </div>
+            <p id="generator-count" class="generator-count"></p>
+        </article>
+    </section>
+
+    <section id="debates-panel" class="tab-panel" data-panel="debates" hidden>
+        <div class="debates-header">
+            <p class="eyebrow">SHARED DECISIONS</p>
+            <h2>Debates</h2>
+            <div id="debate-counts" class="stats"></div>
+        </div>
+        <details class="collapsible-section" data-collapse-key="debates-list" data-default-open="true" open>
+            <summary><span>Debates list</span><b id="debates-collapse-count">0</b></summary>
+            <div id="debates-list" class="debates-list" aria-live="polite"></div>
+        </details>
+    </section>
+
+    <section id="review-panel" class="tab-panel" data-panel="review" hidden>
+        <details class="feature-hints" data-collapse-key="review-hints" data-default-open="false">
+            <summary>Workspace Review hints &amp; every control</summary>
+            <ul>
+                <li><b>Scan:</b> read source text from the OVREasy workspace without editing it. Binary assets, dependencies, lockfiles, Git data, and this extension are excluded.</li>
+                <li><b>Evidence:</b> findings cover exact duplicate blocks, large files/functions, diagnostics, tests, folder boundaries, server exposure, CSS tokens, and HUD responsiveness.</li>
+                <li><b>Act:</b> open the evidence line, copy it, discuss it with Claude or Copilot, or save it to Inbox/Queue. Saving a finding never applies the refactor.</li>
+                <li><b>Triage:</b> filter by severity or category. Hide accepted noise locally and use Show Hidden to restore it.</li>
+                <li><b>Safety:</b> recommendations are conservative prompts for review, not claims that shorter code is automatically better.</li>
+            </ul>
+        </details>
+
+        <div class="review-intro">
+            <div>
+                <p class="eyebrow">WORKSPACE REVIEW</p>
+                <h2>Code, folders &amp; interface</h2>
+                <p>Read-only evidence from the current OVREasy source tree.</p>
+            </div>
+            <button id="scan-workspace" title="Rescan source files in the current workspace">Scan</button>
+        </div>
+
+        <div class="review-tools">
+            <select id="review-severity" title="Filter recommendations by severity" aria-label="Review severity">
+                <option value="all">All severities</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+            </select>
+            <select id="review-category" title="Filter recommendations by category" aria-label="Review category">
+                <option value="all">All categories</option>
+            </select>
+            <button id="show-hidden-findings" class="secondary" title="Restore findings hidden in this sidebar">Show Hidden</button>
+        </div>
+
+        <div id="review-summary" class="review-summary" hidden></div>
+        <details class="collapsible-section" data-collapse-key="review-results" data-default-open="true" open>
+            <summary><span>Workspace Review results</span><b id="review-collapse-count">0</b></summary>
+            <div id="review-results" class="review-results" aria-live="polite">
+                <p class="empty">Open this tab or press Scan to review the workspace.</p>
+            </div>
+        </details>
+    </section>
+
+    <section id="trash-panel" class="tab-panel" data-panel="trash" hidden>
+        <div class="trash-header">
+            <p class="eyebrow">SHARED SAFETY NET</p>
+            <h2>Deleted Ideas</h2>
+            <p>Deleted ideas remain recoverable by either collaborator for 30 days, then their content is permanently removed.</p>
+        </div>
+        <div id="trash-summary" class="stats"></div>
+        <details class="collapsible-section" data-collapse-key="trash-list" data-default-open="true" open>
+            <summary><span>Trash list</span><b id="trash-collapse-count">0</b></summary>
+            <main id="trash-list" class="trash-list" aria-live="polite"></main>
+        </details>
+    </section>
+
+    <section id="lessons-panel" class="tab-panel" data-panel="lessons" hidden>
+        <div class="lessons-header">
+            <div>
+                <p class="eyebrow">EGG ACADEMY</p>
+                <h2>Lessons &amp; Logs</h2>
+                <p>Lessons the walkthrough helper wrote for you, one step at a time, and the logs of what the helpers did. Read-only here: the files stay exactly as written.</p>
+            </div>
+            <div class="lessons-header-actions">
+                <button type="button" id="lessons-refresh" title="Look for new or changed lessons">Refresh</button>
+                <button type="button" id="lessons-open-folder" title="Open the Lessons and Logs folder" hidden>Open folder</button>
+            </div>
+        </div>
+        <p id="lessons-status" class="lessons-status" aria-live="polite"></p>
+        <div id="lessons-progress" class="lessons-progress" hidden></div>
+        <div class="lessons-layout">
+            <aside class="lessons-index">
+                <input type="search" id="lessons-search" placeholder="Search lessons and logs" aria-label="Search lessons and logs">
+                <div id="lessons-list" class="lessons-list"></div>
+            </aside>
+            <article id="lessons-reader" class="lessons-reader" aria-live="polite"></article>
+        </div>
+    </section>
+
+    <section id="models-panel" class="tab-panel models-panel" data-panel="models" hidden>
+        <div class="models-header">
+            <p class="eyebrow">EGG GALLERY</p>
+            <h2>3D Models</h2>
+            <p>Every OVREasy model from the game's GitHub repository, ready to show off. This only looks at models; the files are never changed.</p>
+        </div>
+        <div id="models-stage" class="models-stage" data-bg="egg">
+            <canvas id="models-canvas" aria-label="3D model view. Drag to spin, pinch to zoom, two fingers to move."></canvas>
+            <div class="models-empty-stage">
+                <span class="models-egg" aria-hidden="true">&#129370;</span>
+                <p>Pick a model below to see it in 3D.</p>
+            </div>
+            <div class="models-stage-top">
+                <b id="models-title"></b>
+                <button type="button" id="models-full" class="icon-button" title="Full screen" aria-label="Full screen">&#x26F6;</button>
+            </div>
+            <div class="models-tools" role="toolbar" aria-label="Model view controls">
+                <button type="button" id="models-reset" class="secondary" title="Put the camera back (or double-tap the model)">Reset</button>
+                <button type="button" id="models-spin" class="secondary" aria-pressed="true" title="Turn the model slowly by itself">Spin</button>
+                <button type="button" id="models-grid" class="secondary" aria-pressed="true" title="Show the floor grid">Grid</button>
+                <button type="button" id="models-wire" class="secondary" aria-pressed="false" title="Show the triangles">Wire</button>
+                <button type="button" id="models-bg" class="secondary" title="Change the background">Backdrop</button>
+                <button type="button" id="models-snap" class="secondary" title="Save or share a picture of this view">Picture</button>
+            </div>
+            <progress id="models-progress" max="1" value="0" hidden></progress>
+        </div>
+        <p id="models-status" class="models-status" role="status" aria-live="polite">Connect GitHub in Setup to list the game's models.</p>
+        <dl id="models-facts" class="models-facts"></dl>
+        <div class="models-pick">
+            <div class="models-pick-row">
+                <input type="search" id="models-search" placeholder="Search models" aria-label="Search models">
+                <button type="button" id="models-refresh" class="secondary" title="Look for new models on GitHub">Refresh list</button>
+            </div>
+            <label class="models-file-button secondary">
+                <input type="file" id="models-file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+                Open a model file from this phone
+            </label>
+            <div id="models-list" class="models-list"></div>
+        </div>
+    </section>
+
+    <section id="help-panel" class="tab-panel" data-panel="help" hidden>
+        <details class="feature-hints" data-collapse-key="help-hints" data-default-open="false">
+            <summary>Help hints &amp; every control</summary>
+            <ul>
+                <li>Scan the sections below for feature definitions, keyboard shortcuts, storage paths, and AI prompt behavior.</li>
+                <li>Use Open ROADMAP.md to inspect the long-form plan. Hover controls anywhere in the extension for a concise reminder.</li>
+                <li>The header's Undo works from every tab. Each new sidebar starts on Overview with all statuses visible.</li>
+            </ul>
+        </details>
+        <div class="help-header">
+            <p class="eyebrow">FIELD MANUAL</p>
+            <h2>OVREasy Planning Help</h2>
+        </div>
+
+        <details class="help-section" data-collapse-key="help-capture-organize" data-default-open="false">
+            <summary>Capture &amp; organize</summary>
+            <dl>
+                <dt>New Idea</dt><dd>Add a title and optional notes to Inbox, your queue, Shared, or the other collaborator's queue.</dd>
+                <dt>Auto category</dt><dd>Classifies from the title and notes. Editing text recalculates it.</dd>
+                <dt>Category lock</dt><dd>Use the lock button on a card or choose “Lock to...” in Edit to keep its category fixed.</dd>
+                <dt>Automatic category</dt><dd>Unlock a category to recalculate it from the idea title and notes. Auto-organize updates only unlocked ideas.</dd>
+                <dt>Search &amp; filters</dt><dd>Search title, notes, and category; combine status, category, creator, and assignee filters. Assigned to me follows your GitHub identity.</dd>
+                <dt>Ownership</dt><dd>Assign an idea to Dopey, Gourds, both, or nobody. Assign to me joins shared ownership when the other collaborator is already assigned.</dd>
+                <dt>Undo</dt><dd>Restore any recent capture, edit, move, organization, completion, or deletion from this session.</dd>
+                <dt>Shared Trash</dt><dd>Recover an idea deleted by either collaborator for 30 days before automatic permanent removal.</dd>
+                <dt>Board recovery</dt><dd>Recover Missing safely adds unexplained snapshot-only ideas without replacing newer work. Restore Snapshot rolls the complete board back to a chosen point.</dd>
+                <dt>Attribution</dt><dd>Cards record who created and most recently changed each idea.</dd>
+                <dt>Board location</dt><dd>The header shows which shared <code>.ovreasy/ideas.json</code> file is currently loaded.</dd>
+                <dt>Copy</dt><dd>Copy one idea as a clean summary, or copy the complete board as an ordered Markdown project brief from the header.</dd>
+            </dl>
+        </details>
+
+        <details class="help-section" data-collapse-key="help-plan-collaborate" data-default-open="false">
+            <summary>Plan &amp; collaborate</summary>
+            <dl>
+                <dt>Make Active</dt><dd>Moves the idea into Active and copies its implementation prompt for Claude or Copilot. Any number of ideas can be Active at once, for both of you; other Active ideas stay where they are.</dd>
+                <dt>Discuss</dt><dd>Copies a design-only AI prompt without requesting code changes.</dd>
+                <dt>Generate Walkthrough</dt><dd>Copies an in-depth, file-by-file prompt for that Active task so you can paste it into Claude or Copilot with the task context included.</dd>
+                <dt>Queue arrows</dt><dd>Change implementation order. Number badges show the real queue position.</dd>
+                <dt>Remove from Queue</dt><dd>Return a queued idea to Inbox while preserving the order of every remaining queued item.</dd>
+                <dt>Complete &amp; Start Next</dt><dd>Marks that Active idea as Done, makes the first idea in your queue Active, and opens its task prompt.</dd>
+                <dt>Back to My Queue</dt><dd>Puts an Active idea back in your queue without finishing it.</dd>
+                <dt>Take Over</dt><dd>Shown on an Active idea your partner started. It makes the idea your Active task and leaves everything else as it is.</dd>
+                <dt>Idea Lab</dt><dd>Use the header flask button to reveal a private local catalog with endless no-repeat cycles.</dd>
+                <dt>Debates</dt><dd>Open a shared decision thread on any idea. Open debates keep their idea out of Queue and Active.</dd>
+                <dt>Overview</dt><dd>Review momentum, next-up work, category balance, and a rerollable idea from the existing Inbox.</dd>
+                <dt>Workspace Review</dt><dd>Run a read-only scan for maintainability, duplicate code, folder organization, debugging, and UI/HUD opportunities.</dd>
+                <dt>Live collaboration</dt><dd>Dopey and Gourds have equal board controls. GitHub sync checks for each other's changes while the view is open.</dd>
+            </dl>
+        </details>
+
+        <details class="help-section" data-collapse-key="help-keyboard" data-default-open="false">
+            <summary>Keyboard</summary>
+            <div class="hotkey-list">
+                <span><kbd>Alt</kbd> + <kbd>1</kbd></span><b>Setup</b>
+                <span><kbd>Alt</kbd> + <kbd>2</kbd></span><b>Ideas</b>
+                <span><kbd>Alt</kbd> + <kbd>3</kbd></span><b>Overview</b>
+                <span><kbd>Alt</kbd> + <kbd>4</kbd></span><b>Debates</b>
+                <span><kbd>Alt</kbd> + <kbd>5</kbd></span><b>Workspace Review</b>
+                <span><kbd>Alt</kbd> + <kbd>6</kbd></span><b>Trash</b>
+                <span><kbd>Alt</kbd> + <kbd>7</kbd></span><b>Help</b>
+                <span><kbd>/</kbd></span><b>Focus board search</b>
+                <span><kbd>Esc</kbd></span><b>Clear focused search</b>
+                <span><kbd>R</kbd></span><b>Reroll in Idea Lab</b>
+                <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span><b>Save New Idea or editor</b>
+                <span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span><b>Undo last board change</b>
+            </div>
+        </details>
+
+        <details class="help-section help-storage" data-collapse-key="help-storage" data-default-open="false">
+            <summary>Storage</summary>
+            <p>The shared board lives at <code>.ovreasy/ideas.json</code> in the DopeyThaDwarf/Idea-Board GitHub repository. This PC keeps its own copy, a backup and timestamped history in <code>%APPDATA%\Idea Board\data\.ovreasy</code>. Changes made while offline are saved on this PC and shared automatically when GitHub is reachable again.</p>
+            <button id="help-open-roadmap" class="secondary" title="Open the workspace's long-form architecture roadmap">Open ROADMAP.md</button>
+        </details>
+    </section>
+
+    <dialog id="editor">
+        <form id="editor-form" method="dialog">
+            <input id="editor-id" type="hidden">
+            <label for="editor-title">Title</label>
+            <input id="editor-title" maxlength="120" title="Edit the idea title" required>
+            <label for="editor-category">Category</label>
+            <select id="editor-category" title="Choose automatic classification or lock this idea to one category"></select>
+            <p class="dialog-note">Automatic follows the title and notes. “Lock to...” protects your chosen category from Auto-organize.</p>
+            <label for="editor-assignee">Assigned to</label>
+            <select id="editor-assignee" title="Choose who owns the next action on this idea">
+                <option value="Unassigned">Unassigned</option>
+                <option value="Dopey">Dopey</option>
+                <option value="Gourds">Gourds</option>
+                <option value="Both">Both</option>
+            </select>
+            <label for="editor-details">Notes and decisions</label>
+            <textarea id="editor-details" maxlength="4000" rows="8" title="Edit design notes, decisions, or requirements"></textarea>
+            <div class="dialog-actions">
+                <button id="cancel-edit" type="button" class="secondary" title="Discard editor changes">Cancel</button>
+                <button type="submit" title="Save editor changes (Ctrl+Enter)">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="trash-confirmation">
+        <form method="dialog">
+            <h2>Move idea to Trash?</h2>
+            <p id="trash-confirmation-message"></p>
+            <p class="dialog-note">Either collaborator can restore it from Trash for 30 days.</p>
+            <div class="dialog-actions">
+                <button id="cancel-trash" type="button" class="secondary">Cancel</button>
+                <button id="confirm-trash" type="button" class="danger-action">Move to Trash</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="debate-dialog">
+        <form id="debate-form" method="dialog">
+            <input id="debate-idea-id" type="hidden">
+            <div class="dialog-heading">
+                <div><p class="eyebrow">SHARED DEBATE</p><h2 id="debate-title">Debate</h2></div>
+                <button id="close-debate" type="button" class="icon-button" title="Close debate" aria-label="Close debate">&#215;</button>
+            </div>
+            <div id="debate-thread" class="debate-thread"></div>
+            <label for="debate-kind">Message kind</label>
+            <select id="debate-kind"><option value="comment">Comment</option><option value="position">Position</option><option value="proposal">Proposal</option></select>
+            <label for="debate-message">Message</label>
+            <textarea id="debate-message" maxlength="4000" rows="4"></textarea>
+            <div class="dialog-actions"><button id="post-debate-message" type="submit">Post message</button></div>
+            <div id="debate-resolution-controls" class="debate-resolution-controls">
+                <label for="debate-resolution">Resolution</label>
+                <textarea id="debate-resolution" maxlength="2000" rows="3"></textarea>
+                <button id="resolve-debate" type="button">Resolve debate</button>
+            </div>
+            <button id="reopen-debate" type="button" class="secondary" hidden>Reopen debate</button>
+        </form>
+    </dialog>
+
+    <dialog id="desktop-snapshot-dialog" class="desktop-dialog">
+        <form method="dialog">
+            <h2>Restore a board snapshot</h2>
+            <p class="dialog-note">Pick a moment to roll the whole shared board back to. Ideas that were permanently removed stay removed. The current board is kept as a snapshot too, so this can be undone.</p>
+            <div id="desktop-snapshot-list" class="desktop-snapshot-list" role="listbox" aria-label="Board snapshots"></div>
+            <div class="dialog-actions">
+                <button id="desktop-snapshot-cancel" type="button" class="secondary">Cancel</button>
+                <button id="desktop-snapshot-restore" type="button" class="danger-action" disabled>Restore this snapshot</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="desktop-update-dialog" class="desktop-dialog">
+        <form method="dialog">
+            <h2>Update ready: version <span id="desktop-update-version"></span></h2>
+            <p>Save anything you're typing now. OVREasy Idea Board will close and reopen by itself on the new version. Your ideas are kept.</p>
+            <p class="desktop-update-countdown" id="desktop-update-countdown"></p>
+            <div class="dialog-actions">
+                <button id="desktop-update-later" type="button" class="secondary">Remind me later</button>
+                <button id="desktop-update-now" type="button">Update &amp; Restart now</button>
+            </div>
+        </form>
+    </dialog>
+
+    <button id="desktop-version-badge" type="button" class="desktop-version-badge" title="Check for updates"></button>
+
+    <script src="mobile/app.js"></script>
+    <script src="desktop-shim.js"></script>
+    <script src="media/boardHistory.js"></script>
+    <script src="media/boardOperations.js"></script>
+    <script src="media/ideaGenerator.js"></script>
+    <script src="media/main.js"></script>
+    <script src="media/lessonsView.js"></script>
+    <script src="sounds/eggSounds.js"></script>
+    <script src="desktop.js"></script>
+    <script src="sounds/eggBoardSounds.js"></script>
+    <script src="fx/eggFx.js"></script>
+    <script src="ovi/ovi-sprite.js"></script>
+    <script src="ovi/eggward-knowledge.js"></script>
+    <script src="ovi/eggward-brain.js"></script>
+        <script src="ovi/ovi.js"></script>
+    <script src="mobile/mobile-ui.js"></script>
+    <script src="mobile/viewer.js"></script>
+</body>
+</html>

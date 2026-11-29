@@ -1,0 +1,444 @@
+/* Eggward (formerly Ovi), the Idea Board's egg pet. Above the board, below dialogs and the update prompt.
+   Colors come from the board's theme (--ovr-* in media/styles.css) with fallbacks for older builds. */
+/* Ovi never takes clicks: pointer-events stay off, and ovi.js decides which presses on an empty spot are his. */
+.ovi { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; user-select: none; -webkit-user-select: none; will-change: transform; transition: opacity .35s; }
+.ovi[hidden] { display: none; }
+.ovi.gone { opacity: 0; }
+.ovi .ovBody { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .35)); }
+.ovi .ovBody.flip { transform: scaleX(-1); }
+.ovi.hiding .ovBody { clip-path: inset(0 0 58% 0); filter: none; }
+.ovBubble { position: absolute; bottom: calc(100% + 4px); left: -8px; max-width: 240px; width: max-content; background: var(--ovr-cream, #fff8e1); color: var(--ovr-ink, #2a2013); border: 2px solid var(--ovr-gold-deep, #8a5a12); border-radius: 12px; padding: 6px 9px; font: 600 12px/1.3 "Segoe UI", system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); opacity: 0; transform: translateY(4px) scale(.96); transition: opacity .18s, transform .18s; pointer-events: none; }
+.ovBubble.on { opacity: 1; transform: none; }
+.ovBubble.left { left: auto; right: -8px; }
+.ovBubble.below { bottom: auto; top: calc(100% + 4px); }
+.ovMenu { position: fixed; z-index: 41; display: grid; gap: 4px; padding: 8px; min-width: 190px; background: var(--ovr-cream, #fff6e0); color: var(--ovr-ink, #2a2013); border: 2px solid var(--ovr-ink, #2a2013); border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+.ovMenu button { text-align: left; font-size: 12px; padding: 5px 8px; }
+.ovAsk { position: fixed; z-index: 41; display: grid; gap: 6px; width: 290px; padding: 9px; background: var(--ovr-cream, #fff6e0); color: var(--ovr-ink, #2a2013); border: 2px solid var(--ovr-ink, #2a2013); border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); font-size: 12px; }
+.ovAsk input { font-size: 12px; }
+.ovAsk .ovAnswer { line-height: 1.4; white-space: pre-line; }
+.ovToy { position: fixed; z-index: 39; width: 22px; height: 26px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%; background: radial-gradient(circle at 35% 30%, #fff, #cfe8ff 60%, #8fc0ee); border: 2px solid #4d7fb3; pointer-events: none; }
+
+.ov-sp { display: block; overflow: visible; flex: none; }
+.ov-sp .oArm { transform-box: view-box; transform: rotate(var(--a)); }
+.ov-sp .oLeg { transform-box: view-box; }
+.ov-sp .oBob { animation: ovBreathe 2.4s ease-in-out infinite; }
+.ov-sp .oBlink { transform-box: fill-box; transform-origin: center; animation: ovBlink 4.6s infinite; }
+.ov-sp .oInnerGlow { animation: ovGlow 2.2s ease-in-out infinite; }
+.ov-sp .oCrackLight { animation: ovCrackGlow 2.2s ease-in-out infinite; }
+.ov-sp .oLid { transform-box: view-box; transform-origin: 28px 44px; transition: transform .2s; }
+.ov-sp .oLid.oLidOpen { transform: translate(-2px, -11px) rotate(-14deg); }
+.ov-sp .oSparkPop { transform-box: fill-box; transform-origin: center; animation: ovSparkSpin 1.4s linear infinite; }
+.ov-sp .oLookAt { transition: transform .12s; }
+
+/* waddle: feet alternate (half-cycle offset), the whole egg rocks side to side once per step */
+.op-walk .oLeg-l, .op-walk .oLeg-r { animation: ovStride .56s ease-in-out infinite; }
+.op-walk .oLeg-r { animation-delay: -.28s; }
+.op-walk .oArm-l, .op-walk .oArm-r { animation: ovArmSwing .56s ease-in-out infinite; }
+.op-walk .oArm-l { animation-delay: -.28s; }
+.op-walk .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: ovWaddle .56s ease-in-out infinite; }
+.op-walk .oBob { animation: ovBob .28s ease-in-out infinite; }
+.op-run .oLeg-l, .op-run .oLeg-r { animation: ovRunStride .3s ease-in-out infinite; }
+.op-run .oLeg-r { animation-delay: -.15s; }
+.op-run .oArm-l, .op-run .oArm-r { animation: ovArmSwing2 .3s ease-in-out infinite; }
+.op-run .oArm-l { animation-delay: -.15s; }
+.op-run .oBob { animation: ovBob .15s ease-in-out infinite; }
+.op-run .oAll { transform-box: view-box; transform-origin: 60px 134px; transform: rotate(calc(var(--dir, 1) * 8deg)); }
+.op-jump .oBob, .op-fall .oBob, .op-boost .oBob, .op-roll .oBob { animation: none; }
+.op-fall .oArm-l { animation: ovFlailL .22s ease-in-out infinite alternate; }
+.op-fall .oArm-r { animation: ovFlailR .22s ease-in-out infinite alternate; }
+.op-roll .oAll { transform-box: view-box; transform-origin: 60px 64px; animation: ovRoll .5s linear infinite; }
+.op-boost .oAll { transform-box: view-box; transform-origin: 60px 10px; animation: ovSway 1s ease-in-out infinite alternate; }
+.ov-sp .oTrail path { transform-box: fill-box; transform-origin: center; animation: ovTrailFall .8s linear infinite; }
+.ov-sp .oTrail .t1 { animation-delay: -.27s; } .ov-sp .oTrail .t2 { animation-delay: -.54s; }
+.op-land .oUpper { transform-box: view-box; transform-origin: 60px 118px; animation: ovSquash .5s ease-out; }
+.op-land .oPuff { animation: ovPuff .6s ease-out forwards; }
+.op-stretch .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: ovStretch 1.8s ease-in-out; }
+.op-wave .oArm-r { animation: ovWave .45s ease-in-out infinite alternate; }
+.op-talk .oArm-r { animation: ovGest 1s ease-in-out infinite alternate; }
+.op-talk .oTalk { transform-box: fill-box; transform-origin: center; animation: ovTalk .28s ease-in-out infinite alternate; }
+.op-think .oThought { animation: ovFloat 2s ease-in-out infinite; }
+.op-think .oEyes { transform: translate(2px, -2px); }
+.op-idea .oAll { animation: ovHop .7s ease-in-out infinite; }
+.op-idea .oRays, .op-zap .oRays { animation: ovFlick .16s steps(2) infinite; }
+.op-write .oPencil { transform-box: view-box; animation: ovScribble .35s ease-in-out infinite alternate; }
+.op-celebrate .oAll { animation: ovHop .7s ease-in-out infinite; }
+.op-celebrate .oArm-l { animation: ovCheerL .35s ease-in-out infinite alternate; }
+.op-celebrate .oArm-r { animation: ovCheerR .35s ease-in-out infinite alternate; }
+.op-celebrate .oConf rect { transform-box: fill-box; transform-origin: center; animation: ovConf 1.1s linear infinite; }
+.op-celebrate .oConf .c1, .op-celebrate .oConf .c5 { animation-delay: -.3s; } .op-celebrate .oConf .c2, .op-celebrate .oConf .c6 { animation-delay: -.6s; } .op-celebrate .oConf .c3, .op-celebrate .oConf .c7 { animation-delay: -.85s; }
+.op-thumbs .oSparkle, .op-showcard .oSparkle, .op-gift .oSparkle { animation: ovTwinkle .9s ease-in-out infinite alternate; }
+.op-showcard .oCard { transform-box: view-box; animation: ovFlipCard 2.4s ease-in-out infinite; }
+.op-bulb .oBulbGlow { animation: ovGlow 1.2s ease-in-out infinite; }
+.op-oops .oAll { animation: ovShake .32s ease-in-out 3; }
+.op-oops .oSweat { animation: ovDrip 1.2s ease-in infinite; }
+.op-sad .oBob { animation: ovBreathe 4s ease-in-out infinite; }
+.op-happy .oHearts path { transform-box: fill-box; animation: ovHeart 1.4s ease-out infinite; }
+.op-happy .oHearts .h1 { animation-delay: .45s; } .op-happy .oHearts .h2 { animation-delay: .9s; }
+.op-happy .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: ovWiggle .5s ease-in-out infinite alternate; }
+.op-dizzy .oSpin path { transform-box: fill-box; transform-origin: center; animation: ovSpin .8s linear infinite; }
+.op-dizzy .oStars path { transform-box: view-box; transform-origin: 60px 14px; animation: ovOrbit 1.4s linear infinite; }
+.op-dizzy .oStars .s1 { animation-delay: -.47s; } .op-dizzy .oStars .s2 { animation-delay: -.93s; }
+.op-dizzy .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: ovWobble 1s ease-in-out infinite; }
+.op-dance .oArm-l { animation: ovDanceL .45s ease-in-out infinite alternate; }
+.op-dance .oArm-r { animation: ovDanceR .45s ease-in-out infinite alternate; }
+.op-dance .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: ovDance .45s ease-in-out infinite alternate; }
+.op-dance .oNotes g { animation: ovFloat2 1.5s ease-in-out infinite; } .op-dance .oNotes .n1 { animation-delay: .5s; } .op-dance .oNotes .n2 { animation-delay: 1s; }
+.op-sleep .oBob { animation: ovBreathe 3.6s ease-in-out infinite; }
+.op-sleep .oZzz text { animation: ovZ 2.4s ease-in-out infinite; }
+.op-sleep .oZzz text:nth-child(2) { animation-delay: .4s; } .op-sleep .oZzz text:nth-child(3) { animation-delay: .8s; }
+.op-coffee .oSteam { animation: ovSteam 1.6s ease-in-out infinite; }
+.op-coffee .oArm-r { animation: ovSip 3s ease-in-out infinite; }
+.ov-sp .oSnack { transform-box: view-box; transform-origin: 64px 100px; animation: ovBite 2.2s ease-in-out infinite; }
+.op-popcorn .oArm-r { animation: ovSip 1.6s ease-in-out infinite; }
+.op-dangle .oLeg-l { animation: ovDangle .3s ease-in-out infinite alternate; }
+.op-dangle .oLeg-r { animation: ovDangle .3s ease-in-out infinite alternate-reverse; }
+.op-peek .oEyes { animation: ovLookAround 2.4s ease-in-out infinite; }
+.ovi .ovBody.zap { filter: drop-shadow(0 0 9px rgba(255, 227, 106, .95)); }
+
+@keyframes ovBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
+@keyframes ovBlink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes ovGlow { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes ovCrackGlow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@keyframes ovSparkSpin { from { transform: rotate(0) scale(1); } 50% { transform: rotate(45deg) scale(1.15); } to { transform: rotate(90deg) scale(1); } }
+@keyframes ovStride { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-4px) rotate(calc(var(--dir, 1) * -10deg)); } 50% { transform: translateY(0) rotate(0); } }
+@keyframes ovRunStride { 0%, 100% { transform: rotate(calc(var(--dir, 1) * 22deg)); } 50% { transform: rotate(calc(var(--dir, 1) * -22deg)) translateY(-3px); } }
+@keyframes ovArmSwing { 0%, 100% { transform: rotate(calc(var(--a) + 14deg)); } 50% { transform: rotate(calc(var(--a) - 14deg)); } }
+@keyframes ovArmSwing2 { 0%, 100% { transform: rotate(calc(var(--a) + 30deg)); } 50% { transform: rotate(calc(var(--a) - 30deg)); } }
+@keyframes ovWaddle { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes ovBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes ovFlailL { from { transform: rotate(calc(var(--a) - 18deg)); } to { transform: rotate(calc(var(--a) + 18deg)); } }
+@keyframes ovFlailR { from { transform: rotate(calc(var(--a) + 18deg)); } to { transform: rotate(calc(var(--a) - 18deg)); } }
+@keyframes ovRoll { to { transform: rotate(calc(var(--dir, 1) * 360deg)); } }
+@keyframes ovSway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ovTrailFall { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(14px) scale(.4); opacity: 0; } }
+@keyframes ovSquash { 0% { transform: scale(1.18, .78); } 40% { transform: scale(.9, 1.12); } 70% { transform: scale(1.05, .96); } 100% { transform: none; } }
+@keyframes ovPuff { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.4); opacity: 0; } }
+@keyframes ovStretch { 0%, 100% { transform: scaleY(1); } 40%, 60% { transform: scale(.94, 1.1); } }
+@keyframes ovWave { from { transform: rotate(-150deg); } to { transform: rotate(-105deg); } }
+@keyframes ovGest { from { transform: rotate(-75deg); } to { transform: rotate(-45deg); } }
+@keyframes ovTalk { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes ovFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes ovFloat2 { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes ovHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } }
+@keyframes ovFlick { 0% { opacity: 1; } 100% { opacity: .35; } }
+@keyframes ovScribble { from { transform: rotate(-70deg); } to { transform: rotate(-58deg) translateX(-2px); } }
+@keyframes ovCheerL { from { transform: rotate(110deg); } to { transform: rotate(145deg); } }
+@keyframes ovCheerR { from { transform: rotate(-110deg); } to { transform: rotate(-145deg); } }
+@keyframes ovConf { from { transform: translateY(-6px) rotate(0); opacity: 1; } to { transform: translateY(26px) rotate(320deg); opacity: 0; } }
+@keyframes ovTwinkle { from { opacity: .4; transform: scale(.9); } to { opacity: 1; transform: scale(1.1); } }
+@keyframes ovFlipCard { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(6deg); } }
+@keyframes ovShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes ovDrip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+@keyframes ovHeart { 0% { transform: translateY(0) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-18px) scale(1.1); opacity: 0; } }
+@keyframes ovWiggle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes ovSpin { to { transform: rotate(360deg); } }
+@keyframes ovOrbit { from { transform: rotate(0) translateX(22px) rotate(0); } to { transform: rotate(360deg) translateX(22px) rotate(-360deg); } }
+@keyframes ovWobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes ovDanceL { from { transform: rotate(150deg); } to { transform: rotate(60deg); } }
+@keyframes ovDanceR { from { transform: rotate(-40deg); } to { transform: rotate(-150deg); } }
+@keyframes ovDance { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(8deg) translateY(-4px); } }
+@keyframes ovZ { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes ovSteam { 0% { opacity: 0; transform: translateY(2px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes ovSip { 0%, 70%, 100% { transform: rotate(var(--a)); } 80%, 90% { transform: rotate(calc(var(--a) + 70deg)); } }
+@keyframes ovBite { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-12deg) translateY(-6px); } }
+@keyframes ovDangle { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+@keyframes ovLookAround { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .ov-sp *, .ov-sp { animation: none !important; transition: none !important; }
+}
+
+/* Ask box, Meet Ovi, Setup card */
+.ovAskForm { display: grid; }
+.ovChips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ovChips button { font-size: 11px; padding: 3px 7px; }
+.ovAsk .ovAnswer:empty { display: none; }
+.ovAskEnd { display: flex; justify-content: flex-end; }
+.ovMeet { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; padding: 14px 16px; background: #1f2a26; border: 2px solid #f5b83d; border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); color: #f4efe2; }
+.ovMeetHead { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; }
+.ovMeetHead h3 { margin: 2px 0 6px; color: #f6bb3e; font-size: 18px; }
+.ovMeetHead p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; }
+.ovMeetStats { color: #d9d2bf; }
+.ovGallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.ovGallery figure { margin: 0; display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.ovGallery figcaption { font-size: 10.5px; text-align: center; color: #d9d2bf; }
+.ovi-settings-body { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.ovi-settings-pic { width: 68px; display: grid; justify-items: center; padding-top: 4px; }
+.ovi-bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin: 8px 0 10px; font-size: 12px; }
+.ovi-bars b { font-weight: 600; min-width: 90px; text-align: right; color: var(--vscode-descriptionForeground, #c9c2b0); }
+.ovi-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.ovi-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #efa916, #ffe36a); transition: width .4s; }
+@media (prefers-reduced-motion: reduce) { .ovi { transition: none; } .ovi-bar i { transition: none; } }
+
+/* ---------- Eggward (1.5): gentleman gear, smooth extras and the generic motion set used by the bigger pose library ---------- */
+.ov-sp .oHatWrap { transform-box: view-box; transform-origin: 60px 12px; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.ov-sp .oHatWrap.oHatPop { transform: translateY(-9px) rotate(-8deg); }
+.ov-sp .oMonoPop { transform-box: view-box; transform-origin: 66px 100px; animation: evMonoSwing 1.1s ease-in-out infinite alternate; }
+.ov-sp .oMonoHang { transform-box: view-box; transform-origin: 66px 100px; animation: evMonoSwing 2.4s ease-in-out infinite alternate; }
+.ov-sp .oBowtie { transform-box: view-box; transform-origin: 60px 100px; }
+.op-walk .oBowtie, .op-run .oBowtie, .op-stroll .oBowtie { animation: evBowJiggle .28s ease-in-out infinite alternate; }
+.ov-sp .oTear { animation: evTear 1.4s ease-in infinite; } .ov-sp .oTear2 { animation-delay: .7s; }
+.ov-sp .oQ text, .ov-sp .oBang text { animation: ovFloat 1.4s ease-in-out infinite; } .ov-sp .oQ text:nth-child(2) { animation-delay: .5s; }
+.ov-sp .oSteamHead path { animation: ovSteam 1.2s ease-in-out infinite; }
+.ov-sp .oSync { transform-box: fill-box; transform-origin: center; animation: ovSpin 1.4s linear infinite; }
+.ov-sp .oWifi { animation: ovGlow 1.6s ease-in-out infinite; }
+.ov-sp .oSnowfall circle { animation: evFall 2.6s linear infinite; } .ov-sp .oSnowfall .f1 { animation-delay: -.9s; } .ov-sp .oSnowfall .f2 { animation-delay: -1.7s; }
+.ov-sp .oRain path { animation: evFall .8s linear infinite; } .ov-sp .oRain .r1 { animation-delay: -.27s; } .ov-sp .oRain .r2 { animation-delay: -.54s; }
+.ov-sp .oFire g { transform-box: fill-box; transform-origin: center; animation: evBurst 1.3s ease-out infinite; } .ov-sp .oFire .w1 { animation-delay: .45s; } .ov-sp .oFire .w2 { animation-delay: .9s; }
+.ov-sp .oShine path, .ov-sp .oMiniBulbs g { animation: ovTwinkle .9s ease-in-out infinite alternate; } .ov-sp .oMiniBulbs .m1 { animation-delay: .45s; }
+.ov-sp .oBugsFly g { animation: evBuzz .5s ease-in-out infinite alternate; } .ov-sp .oBugsFly .g1 { animation-delay: .25s; }
+.ov-sp .oBoom { transform-box: fill-box; transform-origin: center; animation: evBurst .6s ease-out infinite; }
+.ov-sp .oFlame { transform-box: fill-box; transform-origin: top center; animation: evFlicker .18s ease-in-out infinite alternate; }
+.ov-sp .oBubbles { animation: evRise 1.2s ease-in infinite; } .ov-sp .oBubbles.b2 { animation-delay: .6s; }
+.ov-sp .oFlagCloth { transform-box: fill-box; transform-origin: left center; animation: evFlap .5s ease-in-out infinite alternate; }
+.ov-sp .oHeartEyes { transform-box: fill-box; transform-origin: center; animation: evPulse .6s ease-in-out infinite alternate; }
+.ov-sp .oBulbGlow { animation: ovGlow 1.2s ease-in-out infinite; }
+.ov-sp .oTea .oSteam, .ov-sp .oMug .oSteam { animation: ovSteam 1.6s ease-in-out infinite; }
+
+/* generic motion classes (several can stack on one pose) */
+.oa-hop .oAll, .oa-bounce .oAll { animation: ovHop .7s ease-in-out infinite; }
+.oa-bounce .oAll { animation-duration: .45s; }
+.oa-shake .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evShake .22s ease-in-out infinite alternate; }
+.oa-shiver .oAll { animation: evShiver .09s linear infinite alternate; }
+.oa-jolt .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evJolt .6s ease-out; }
+.oa-sway .oAll, .oa-groove .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evSway 1.6s ease-in-out infinite alternate; }
+.oa-groove .oAll { animation: evGroove .5s ease-in-out infinite alternate; }
+.oa-tilt .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: evTilt 2.6s ease-in-out infinite; }
+.oa-nod .oFace, .oa-nod .oLid { transform-box: view-box; transform-origin: 60px 60px; animation: evNod .6s ease-in-out 3; }
+.oa-headshake .oFace { transform-box: view-box; transform-origin: 60px 70px; animation: evHeadShake .5s ease-in-out 3; }
+.oa-headbang .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: evHeadBang .32s ease-in-out infinite alternate; }
+.oa-bow .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: evBow 1.8s ease-in-out infinite; }
+.oa-puff .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: evPuffUp 1.6s ease-in-out infinite; }
+.oa-slump .oUpper { transform-box: view-box; transform-origin: 60px 116px; transform: rotate(-6deg) translateY(2px); }
+.oa-stomp .oAll { animation: evStomp .5s ease-in-out infinite; }
+.oa-twirl .oAll { transform-box: view-box; transform-origin: 60px 70px; animation: evTwirl 1.2s ease-in-out infinite; }
+.oa-waltz .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evWaltz 1.8s ease-in-out infinite; }
+.oa-float .oAll { animation: evDrift 2.2s ease-in-out infinite; }
+.oa-strut .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: ovWaddle .7s ease-in-out infinite; }
+.oa-strut .oLeg-l, .oa-strut .oLeg-r, .oa-tiptoe .oLeg-l, .oa-tiptoe .oLeg-r, .oa-march .oLeg-l, .oa-march .oLeg-r { animation: ovStride .7s ease-in-out infinite; }
+.oa-strut .oLeg-r, .oa-tiptoe .oLeg-r, .oa-march .oLeg-r { animation-delay: -.35s; }
+.oa-tiptoe .oAll { animation: evTiptoe .7s ease-in-out infinite; }
+.oa-march .oLeg-l, .oa-march .oLeg-r { animation-name: evMarch; animation-duration: .5s; }
+.oa-march .oLeg-r { animation-delay: -.25s; }
+.oa-skid .oAll { transform-box: view-box; transform-origin: 60px 134px; transform: rotate(calc(var(--dir, 1) * -10deg)); }
+.oa-teeter .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evTeeter 1.1s ease-in-out infinite alternate; }
+.oa-dangle .oLeg-l { animation: ovDangle .3s ease-in-out infinite alternate; } .oa-dangle .oLeg-r { animation: ovDangle .3s ease-in-out infinite alternate-reverse; }
+.oa-clap .oArm-l { animation: evClapL .28s ease-in-out infinite alternate; } .oa-clap .oArm-r { animation: evClapR .28s ease-in-out infinite alternate; }
+.oa-sip .oArm-r { animation: ovSip 3s ease-in-out infinite; }
+.oa-rub .oArm-r { animation: evRub .3s ease-in-out infinite alternate; }
+.oa-canespin .oCane { transform-box: view-box; animation: evSpinProp .9s linear infinite; }
+.oa-stamp .oArm-r { animation: evStampArm .7s ease-in infinite; }
+.oa-gavel .oArm-r { animation: evStampArm .8s ease-in infinite; }
+.oa-sweep .oArm-r, .oa-sweep .oBroom { animation: evSweep .6s ease-in-out infinite alternate; }
+.oa-tap .oLeg-r { animation: evTap .4s ease-in-out infinite alternate; }
+.oa-recoil .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evRecoil .5s ease-out infinite; }
+.oa-throw .oArm-r { animation: evThrow .9s ease-in-out infinite; }
+.oa-wrench .oArm-r { animation: evRub .25s ease-in-out infinite alternate; }
+.oa-swoosh .oArm-r { animation: evSwoosh .8s ease-in-out infinite alternate; }
+.oa-turn .oCube { transform-box: fill-box; transform-origin: center; animation: evSpinY 1.6s linear infinite; }
+.oa-squeeze .oUpper { transform-box: view-box; transform-origin: 60px 116px; animation: evSqueeze .9s ease-in-out infinite; }
+.oa-juggle .oMiniBulbs g { animation: evJuggle 1s ease-in-out infinite; } .oa-juggle .oMiniBulbs .m1 { animation-delay: -.5s; }
+.oa-juggle .oArm-l { animation: evClapL .25s ease-in-out infinite alternate; } .oa-juggle .oArm-r { animation: evClapR .25s ease-in-out infinite alternate-reverse; }
+.oa-disco .oAll { transform-box: view-box; transform-origin: 60px 134px; animation: evDisco .9s steps(2) infinite; }
+.oa-conduct .oArm-r { animation: evConduct .8s ease-in-out infinite; } .oa-conduct .oArm-l { animation: evConductL .8s ease-in-out infinite; }
+.oa-drum .oArm-l { animation: evStampArm .3s ease-in infinite; } .oa-drum .oArm-r { animation: evStampArm .3s ease-in infinite .15s; }
+/* music: the dance beat follows --beat (set from the song's tempo) */
+.ovi.beat .ov-sp .oAll { animation-duration: var(--beat, .5s) !important; }
+
+@keyframes evMonoSwing { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes evBowJiggle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes evTear { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+@keyframes evFall { from { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+@keyframes evBurst { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes evBuzz { from { transform: translate(0, 0); } to { transform: translate(3px, -3px); } }
+@keyframes evFlicker { from { transform: scaleY(.8); } to { transform: scaleY(1.2); } }
+@keyframes evRise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-10px); opacity: 0; } }
+@keyframes evFlap { from { transform: skewY(-4deg); } to { transform: skewY(4deg); } }
+@keyframes evPulse { from { transform: scale(.92); } to { transform: scale(1.1); } }
+@keyframes evShake { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes evShiver { from { transform: translateX(-.8px); } to { transform: translateX(.8px); } }
+@keyframes evJolt { 0% { transform: none; } 20% { transform: translateY(-6px) scale(1.04, .96); } 45% { transform: translateY(0) scale(.97, 1.04); } 100% { transform: none; } }
+@keyframes evSway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes evGroove { from { transform: rotate(-4deg) translateY(0); } to { transform: rotate(4deg) translateY(-2px); } }
+@keyframes evTilt { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-9deg); } }
+@keyframes evNod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes evHeadShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes evHeadBang { from { transform: rotate(-6deg); } to { transform: rotate(8deg) translateY(2px); } }
+@keyframes evBow { 0%, 15%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(18deg) translateY(2px); } }
+@keyframes evPuffUp { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05, 1.03); } }
+@keyframes evStomp { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px); } 55% { transform: translateY(1px); } }
+@keyframes evTwirl { 0% { transform: scaleX(1); } 25% { transform: scaleX(.15); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+@keyframes evWaltz { 0%, 100% { transform: rotate(-6deg) translateX(-2px); } 50% { transform: rotate(6deg) translateX(2px); } }
+@keyframes evDrift { 0%, 100% { transform: translate(-2px, 0); } 50% { transform: translate(2px, -3px); } }
+@keyframes evTiptoe { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(-4px); } }
+@keyframes evMarch { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes evTeeter { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes evClapL { from { transform: rotate(calc(var(--a) - 14deg)); } to { transform: rotate(calc(var(--a) + 12deg)); } }
+@keyframes evClapR { from { transform: rotate(calc(var(--a) + 14deg)); } to { transform: rotate(calc(var(--a) - 12deg)); } }
+@keyframes evRub { from { transform: rotate(calc(var(--a) - 8deg)); } to { transform: rotate(calc(var(--a) + 8deg)); } }
+@keyframes evSpinProp { to { transform: rotate(360deg); } }
+@keyframes evStampArm { 0%, 100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) + 40deg)); } }
+@keyframes evSweep { from { transform: rotate(calc(var(--a) - 14deg)); } to { transform: rotate(calc(var(--a) + 14deg)); } }
+@keyframes evTap { from { transform: rotate(0); } to { transform: rotate(calc(var(--dir, 1) * -14deg)) translateY(-2px); } }
+@keyframes evRecoil { 0% { transform: none; } 15% { transform: translateX(calc(var(--dir, 1) * -5px)) rotate(calc(var(--dir, 1) * -5deg)); } 100% { transform: none; } }
+@keyframes evThrow { 0%, 100% { transform: rotate(var(--a)); } 40% { transform: rotate(calc(var(--a) - 30deg)); } 60% { transform: rotate(calc(var(--a) + 70deg)); } }
+@keyframes evSwoosh { from { transform: rotate(calc(var(--a) - 20deg)); } to { transform: rotate(calc(var(--a) + 30deg)); } }
+@keyframes evSpinY { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes evSqueeze { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06, .95); } }
+@keyframes evJuggle { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(44px, -14px); } 50% { transform: translate(90px, 0); } 75% { transform: translate(44px, 8px); } }
+@keyframes evDisco { 0% { transform: rotate(-6deg); } 100% { transform: rotate(6deg); } }
+@keyframes evConduct { 0%, 100% { transform: rotate(var(--a)); } 25% { transform: rotate(calc(var(--a) + 30deg)); } 50% { transform: rotate(calc(var(--a) + 10deg)); } 75% { transform: rotate(calc(var(--a) + 40deg)); } }
+@keyframes evConductL { 0%, 100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) - 20deg)); } }
+@media (prefers-reduced-motion: reduce) { .ov-sp *, .ov-sp { animation: none !important; transition: none !important; } }
+
+/* Eggward 1.5: see-through while passing over buttons or text, a bubble that steps aside, the grouped gallery, Ask Claude */
+.ovi.ghost .ovBody { opacity: .42; transition: opacity .15s; }
+.ovi .ovBody { transition: opacity .2s; }
+.ovBubble.below { bottom: auto; top: calc(100% + 4px); }
+.ovBubble.thin { opacity: .72; }
+.ovBubble.thin.on { opacity: .78; }
+.ovAsk .ovAnswer { max-height: 190px; overflow: auto; }
+.ovAskEnd { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.ovAskClaude { border-color: var(--ovr-ink, #2a2013) !important; background: var(--ovr-gold, #f6bb3e) !important; color: var(--ovr-ink, #2a2013) !important; font-weight: 700; }
+.ovMenu button, .ovAsk button, .ovChips button { color: var(--ovr-ink, #2a2013); }
+.ovChips button { background: var(--ovr-panel, #ffe29a); border: 1px solid var(--ovr-ink, #2a2013); border-radius: 999px; }
+.ovAsk input { color: var(--ovr-ink, #2a2013); background: #fff; border: 1px solid var(--ovr-ink, #2a2013); }
+.ovChips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ovChips button { font-size: 11px; padding: 3px 7px; }
+.ovGalleryHead { margin: 14px 0 0; font-size: 13px; color: var(--ovr-gold, #f6bb3e); }
+.ovGalleryHead span { font-weight: 500; opacity: .7; margin-left: 4px; }
+.ovChips button:hover, .ovChips button:focus-visible, .ovMenu button:hover, .ovMenu button:focus-visible, .ovAsk .ovAskEnd button:hover { background: var(--ovr-gold, #f6bb3e); color: var(--ovr-ink, #2a2013); }
+.ovi.parked .ovBody { clip-path: inset(0 0 58% 0); filter: none; }
+/* 1.5.5: boxes follow him, fit the screen (scroll inside) and drag by their top bar */
+.ovMenu, .ovAsk { overflow: auto; overscroll-behavior: contain; max-height: calc(100vh - 16px); }
+.ovMenu { min-width: 200px; }
+.ovMenuList { display: grid; gap: 4px; }
+.ovBoxHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -2px -2px 2px; padding: 2px 4px 4px; cursor: grab; user-select: none; touch-action: none; border-bottom: 1px solid color-mix(in srgb, var(--ovr-ink, #2a2013) 18%, transparent); }
+.ovBoxHead b { font-size: 12px; }
+.ovGrip { opacity: .55; font-size: 14px; line-height: 1; }
+.ovMenu.dragging, .ovAsk.dragging { opacity: .92; }
+.ovMenu.dragging .ovBoxHead, .ovAsk.dragging .ovBoxHead { cursor: grabbing; }
+.ovAsk { width: 320px; }
+.ovAskForm { display: flex; gap: 6px; }
+.ovAskForm input { flex: 1; min-width: 0; }
+.ovAskGo { flex: none; font-size: 12px; padding: 3px 10px; }
+.ovAsk .ovAnswer { max-height: min(340px, 48vh); overflow: auto; white-space: normal; }
+.ovAsk .ovAnswer:empty { display: none; }
+.ovAnswer p { margin: 0 0 5px; }
+.ovAnswer p.ovLi { padding-left: 12px; text-indent: -12px; margin-bottom: 3px; }
+.ovAnswer p.ovSrc { margin-top: 6px; font-size: 11px; opacity: .7; font-style: italic; }
+.ovMore { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
+.ovMore span { opacity: .75; margin-right: 2px; }
+.ovMore button { font-size: 11px; padding: 2px 7px; color: var(--ovr-ink, #2a2013); background: var(--ovr-panel, #ffe29a); border: 1px solid var(--ovr-ink, #2a2013); border-radius: 999px; }
+.ovMore button:hover, .ovMore button:focus-visible { background: var(--ovr-gold, #f6bb3e); }
+
+/* ---------- 1.5.6 polish: Glyph's shapes and motion, CFR's dark cards with one hot accent, the board's own tokens ----------
+   Everything reads the board's --ovr-* tokens (new in 1.5.6) with fallbacks, so a theme change only happens in media/styles.css. */
+:root {
+    --eg-surface: var(--ovr-surface, #24211c);
+    --eg-surface-2: var(--ovr-surface-2, #2c2822);
+    --eg-edge: var(--ovr-edge, rgba(246, 187, 62, .22));
+    --eg-line: rgba(255, 255, 255, .08);
+    --eg-text: #f2ece3;
+    --eg-text-2: #b9afa2;
+    --eg-gold: var(--ovr-gold, #f6bb3e);
+    --eg-gold-deep: var(--ovr-gold-deep, #efa916);
+    --eg-chip-text: #ffd08a;
+    --eg-paper: #fffbf2;
+    --eg-ink: var(--ovr-ink, #2a2013);
+    --eg-radius: 16px;
+    --eg-radius-sm: var(--ovr-radius-sm, 6px);
+    --eg-btn-radius: 9px;
+    --eg-shadow: var(--ovr-shadow-pop, 0 18px 50px rgba(20, 12, 0, .45));
+    --eg-pop: var(--ovr-ease-pop, cubic-bezier(.3, 1.5, .5, 1));
+    --eg-ease: var(--ovr-ease, cubic-bezier(.2, .8, .2, 1));
+    --eg-fast: var(--ovr-fast, .12s);
+    --eg-med: var(--ovr-med, .22s);
+    --eg-focus: 0 0 0 2px rgba(246, 187, 62, .55);
+}
+.ovMenu, .ovAsk, .ovMeet {
+    background: linear-gradient(180deg, var(--eg-surface-2) 0%, var(--eg-surface) 100%);
+    color: var(--eg-text);
+    border: 1.5px solid var(--eg-edge);
+    border-radius: var(--eg-radius);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, var(--eg-shadow);
+    font: 500 12.5px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+.ovMenu { padding: 10px 8px 10px; min-width: 228px; }
+.ovAsk { padding: 10px 12px 12px; width: 340px; gap: 8px; }
+.ovPop { animation: egPop var(--eg-med) var(--eg-pop) both; }
+@keyframes egPop { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+
+/* header: little Eggward, a posh Georgia title (Glyph's panel title), grip and close */
+.ovBoxHead { gap: 8px; margin: -2px -2px 6px; padding: 0 2px 8px; border-bottom: 1px solid var(--eg-line); }
+.ovBoxHead b { flex: 1; font: 700 15px/1.2 Georgia, "Times New Roman", serif; color: var(--eg-text); letter-spacing: .1px; }
+.ovHeadPic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; margin: -3px 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(246, 187, 62, .25), transparent 70%); }
+.ovHeadPic .ov-sp { width: 26px !important; height: auto !important; }
+.ovGrip { opacity: .35; color: var(--eg-text-2); }
+.ovBoxHead:hover .ovGrip { opacity: .8; }
+.ovX { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--eg-text-2); font-size: 17px; line-height: 24px; cursor: pointer; transition: background var(--eg-fast), color var(--eg-fast), transform .08s; }
+.ovX:hover, .ovX:focus-visible { background: rgba(255, 255, 255, .08); color: var(--eg-text); outline: none; box-shadow: var(--eg-focus); }
+.ovX:active { transform: scale(.92); }
+
+/* menu: CFR-style section labels in the accent, roomy rows, a gold bar on the one you're on */
+.ovMenuList { gap: 8px; }
+.ovMenuGroup { display: grid; gap: 1px; }
+.ovMenuGroup + .ovMenuGroup { padding-top: 8px; border-top: 1px solid var(--eg-line); }
+.ovMenuLabel { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--eg-gold); padding: 0 8px 3px; }
+.ovMenu .ovMenuGroup button { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; font-size: 13px; padding: 6px 9px; border: 0; border-radius: var(--eg-btn-radius); background: transparent; color: var(--eg-text); transition: background var(--eg-fast), transform .08s; }
+.ovMenu .ovMenuGroup button::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--eg-gold); opacity: 0; transition: opacity var(--eg-fast); }
+.ovMenu .ovMenuGroup button:hover, .ovMenu .ovMenuGroup button:focus-visible { background: rgba(246, 187, 62, .12); outline: none; }
+.ovMenu .ovMenuGroup button:hover::before, .ovMenu .ovMenuGroup button:focus-visible::before { opacity: 1; }
+.ovMenu .ovMenuGroup button:active { transform: scale(.97); }
+.ovMi { width: 20px; text-align: center; flex: none; font-size: 14px; }
+
+/* Ask box */
+.ovAsk input { background: var(--eg-surface); color: var(--eg-text); border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--eg-btn-radius); padding: 6px 10px; font-size: 13px; }
+.ovAsk input::placeholder { color: var(--eg-text-2); }
+.ovAsk input:focus-visible { outline: none; border-color: var(--eg-gold); box-shadow: var(--eg-focus); }
+.ovAsk button, .ovMeet button { border-radius: var(--eg-btn-radius); transition: background var(--eg-fast), border-color var(--eg-fast), transform .08s; }
+.ovAsk button:active, .ovMeet button:active { transform: scale(.96); }
+.ovAskGo, .ovAskEnd button[data-close] { background: rgba(255, 255, 255, .06); color: var(--eg-text); border: 1px solid rgba(255, 255, 255, .16); padding: 4px 12px; }
+.ovAskGo:hover, .ovAskEnd button[data-close]:hover { background: rgba(255, 255, 255, .12); }
+.ovAskClaude { background: var(--eg-gold) !important; color: var(--eg-ink) !important; border: 1px solid var(--eg-gold-deep) !important; font-weight: 700; padding: 4px 12px; }
+.ovAskClaude:hover { filter: brightness(1.06); }
+.ovChips { gap: 5px; }
+.ovChips button, .ovMore button { background: #303438; color: var(--eg-chip-text); border: 1px solid #4a5057; border-radius: var(--eg-btn-radius); font-size: 11.5px; padding: 3px 9px; }
+.ovChips button:hover, .ovChips button:focus-visible, .ovMore button:hover, .ovMore button:focus-visible { background: #3a3f44; border-color: var(--eg-gold); color: #ffe2b0; outline: none; }
+.ovMore span { color: var(--eg-text-2); }
+.ovAsk .ovAnswer { background: rgba(0, 0, 0, .22); color: var(--eg-text); border: 1px solid var(--eg-line); border-left: 4px solid var(--eg-gold); border-radius: 8px; padding: 9px 10px; font-size: 12.5px; line-height: 1.5; animation: egFade var(--eg-med) var(--eg-ease) both; }
+.ovAnswer p.ovSrc { color: var(--eg-text-2); opacity: 1; }
+.ovAsk .ovAnswer::-webkit-scrollbar, .ovMenu::-webkit-scrollbar, .ovAsk::-webkit-scrollbar, .ovMeet::-webkit-scrollbar { width: 8px; }
+.ovAsk .ovAnswer::-webkit-scrollbar-thumb, .ovMenu::-webkit-scrollbar-thumb, .ovAsk::-webkit-scrollbar-thumb, .ovMeet::-webkit-scrollbar-thumb { background: rgba(246, 187, 62, .35); border-radius: 4px; }
+@keyframes egFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* his speech bubble: Glyph's bubble (cream card, one sharp corner toward him, springy pop), in the board's gold */
+.ovBubble { background: var(--eg-paper); color: var(--eg-ink); border: 1.5px solid var(--eg-gold-deep); border-radius: 16px 16px 16px 5px; padding: 8px 12px; max-width: 260px; font: 600 12.5px/1.45 "Segoe UI", system-ui, sans-serif; letter-spacing: .1px; box-shadow: 0 10px 30px rgba(60, 25, 10, .34); transform-origin: var(--tail, 24px) 100%; transition: opacity var(--eg-fast), transform var(--eg-med) var(--eg-pop); }
+.ovBubble.tailR { border-radius: 16px 16px 5px 16px; }
+.ovBubble.below { border-radius: 5px 16px 16px 16px; transform-origin: var(--tail, 24px) 0; }
+.ovBubble.below.tailR { border-radius: 16px 5px 16px 16px; }
+.ovBubble:not(.on) { transform: scale(.6); }
+.ovBubble.tone-work { background: #fff3b8; border-color: #e0b100; }
+.ovBubble.tone-done { background: linear-gradient(180deg, #fff, #e6f7eb); border-color: #2fa35a; }
+.ovBubble.tone-stop { background: #ffe1db; border-color: #d9483b; }
+
+/* Meet Eggward: the same dark card */
+.ovMeet { padding: 16px 18px; }
+.ovMeetHead h3 { color: var(--eg-gold); font: 700 20px/1.2 Georgia, "Times New Roman", serif; }
+.ovMeetStats { color: var(--eg-text-2); }
+.ovMeet .ovGalleryHead { color: var(--eg-gold); font: 700 12px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.ovMeet .ovGallery figure { background: rgba(255, 255, 255, .035); border: 1px solid var(--eg-line); transition: transform var(--eg-fast), background var(--eg-fast), border-color var(--eg-fast); }
+.ovMeet .ovGallery figure:hover { transform: translateY(-2px); background: rgba(246, 187, 62, .08); border-color: var(--eg-edge); }
+.ovMeet .ovGallery figcaption { color: var(--eg-text-2); }
+.ovMeet button { background: rgba(255, 255, 255, .06); color: var(--eg-text); border: 1px solid rgba(255, 255, 255, .16); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ovPop, .ovAsk .ovAnswer { animation: none; }
+    .ovBubble, .ovMenu .ovMenuGroup button, .ovMeet .ovGallery figure { transition: none; }
+    .ovBubble:not(.on) { transform: none; }
+}
+.ovMenu .ovX, .ovAsk .ovX { color: var(--eg-text); opacity: .7; background: rgba(255, 255, 255, .06); font-size: 17px; text-align: center; padding: 0; }
+.ovMenu .ovX:hover, .ovAsk .ovX:hover, .ovMenu .ovX:focus-visible, .ovAsk .ovX:focus-visible { opacity: 1; background: rgba(255, 255, 255, .12); color: var(--eg-text); }
+.ovAsk .ovAskGo { background: transparent !important; color: var(--eg-gold) !important; border: 1px solid var(--eg-gold) !important; font-weight: 700; }
+.ovAsk .ovAskGo:hover { background: rgba(246, 187, 62, .14) !important; }
+.ovAsk .ovAskEnd button[data-close] { background: rgba(255, 255, 255, .08) !important; color: var(--eg-text) !important; border: 1px solid rgba(255, 255, 255, .2) !important; }
