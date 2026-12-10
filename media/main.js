@@ -77,10 +77,10 @@ const boardHeaderActions = document.getElementById("board-header-actions");
 const collapseToolbar = document.getElementById("collapse-toolbar");
 
 const sectionDefinitions = [
-    {status: "active", title: "Active", empty: "No Active tasks. Press Make Active on any idea when you are ready. You can each have several."},
-    {status: "queue", title: "Queue", empty: "The next tasks will wait here in order."},
-    {status: "inbox", title: "Inbox", empty: "Capture unfinished thoughts here."},
-    {status: "done", title: "Done", empty: "Completed ideas are kept here."}
+    {status: "active", title: "Active", empty: "No Active tasks yet. The nest is warm: press Make Active on any idea when you are ready. You can each have several."},
+    {status: "queue", title: "Queue", empty: "The next tasks line up here in order, neat as an egg carton."},
+    {status: "inbox", title: "Inbox", empty: "Capture unfinished thoughts here. Every great idea starts as an egg."},
+    {status: "done", title: "Done", empty: "Hatched ideas are kept here."}
 ];
 
 const categoryDefinitions = [
@@ -608,7 +608,7 @@ function renderDebates()
                         ${idea ? `<button data-debate-action="view" data-id="${escapeHtml(idea.id)}">View Debate</button>` : ""}
                     </article>`;
                 }).join("")
-            : '<p class="empty">No shared debates yet. Start one from any idea card.</p>';
+            : '<p class="empty">No debates yet. Start one from any idea card when you two want to hash it out.</p>';
         syncCollapseState(document.getElementById("debates-panel"));
     }
 
@@ -635,7 +635,7 @@ function renderTrash()
 
         if (!deletedIdeas.length)
             {
-                trashList.innerHTML = '<p class="empty">Trash is empty. Deleted ideas will remain here for 30 days.</p>';
+                trashList.innerHTML = '<p class="empty">Trash is empty, not a cracked shell in sight. Deleted ideas wait here for 30 days.</p>';
                 return;
             }
 
@@ -919,7 +919,7 @@ function renderPulse()
                     ${promptPair("data-pulse-action", "activate", spotlight.id, "Make Active", "Make this idea Active and open its prompt", "prompt-pair-strong")}`}
                 </div>
             </article>`
-            : `<p class="empty">Inbox is clear. New captures will appear here for rediscovery.</p>`;
+            : `<p class="empty">Inbox is clear, every egg is in its basket. New captures will show up here.</p>`;
         syncCollapseState(document.getElementById("pulse-panel"));
     }
 
@@ -1242,7 +1242,7 @@ function renderActiveGroups(ideas)
         const mine = ideas.filter(idea => idea.activeBy !== partner);
         const theirs = ideas.filter(idea => idea.activeBy === partner);
         const list = group => `<div class="idea-list">${group.map((idea, index) => renderCard(idea, index, group.length)).join("")}</div>`;
-        const mineBlock = mine.length ? list(mine) : '<p class="empty">Nothing Active for you. Press Make Active on a card in your queue when you are ready.</p>';
+        const mineBlock = mine.length ? list(mine) : '<p class="empty">Nothing Active for you yet. Press Make Active on a card in your queue when you are ready to hatch it.</p>';
 
         if (!theirs.length)
             {
@@ -1265,7 +1265,7 @@ function renderQueueLanes(visibleIdeas)
                 const laneIdeas = allLaneIdeas.filter(idea => visibleIds.has(idea.id));
                 const emptyState = allLaneIdeas.length
                     ? `<p class="empty">${allLaneIdeas.length} queued idea${allLaneIdeas.length === 1 ? " is" : "s are"} hidden by the current filters. <button data-action="clear-filters" class="secondary">Clear filters</button></p>`
-                    : '<p class="empty">No work in this lane.</p>';
+                    : '<p class="empty">No work in this lane. Fresh out of eggs.</p>';
                 return `<details class="queue-lane lane-${lane.toLowerCase()}" data-collapse-key="board-queue-lane-${lane.toLowerCase()}" data-default-open="true" data-filter-reveal="true" open>
                     <summary class="queue-lane-heading"><h3>${lane}</h3><span>${laneIdeas.length}${laneIdeas.length !== allLaneIdeas.length ? ` / ${allLaneIdeas.length}` : ""}</span></summary>
                     ${laneIdeas.length ? `<div class="idea-list">${laneIdeas.map((idea, index) => renderCard(idea, index, laneIdeas.length)).join("")}</div>` : emptyState}

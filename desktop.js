@@ -11,6 +11,12 @@
         const WHITEBOARD_URL = "https://claude.ai/artifact/HCuVtF7UEjTnVmaNLr3FnV";
         const WHITEBOARD_PROMPT = `Refresh my OVREasy Roadmap whiteboard (${WHITEBOARD_URL}). Ask Prompt Cowboy to run my OVREasy roadmap whiteboard prompt as a refresh: copy new Idea Board changes from GitHub DopeyThaDwarf/Idea-Board .ovreasy/ideas.json onto the board, and send any waiting items from the board's Add to Idea Board box into the Idea Board.`;
         const refreshButton = $("refresh");
+        const boardLocation = $("board-location");
+
+        if (boardLocation)
+            {
+                boardLocation.title = "Your board lives in the DopeyThaDwarf/Idea-Board repository on GitHub (.ovreasy/ideas.json), the same file the VS Code board and the phone app use.";
+            }
 
         if (refreshButton && !$("refresh-whiteboard"))
             {
@@ -35,8 +41,224 @@
                 refreshButton.before(whiteboard);
             }
 
+        // ---------- toast: a message that is always seen (the board's own notice line can be hidden) ----------
+        function toast(text, isError = false, detail = "")
+            {
+                let box = $("desktop-toast");
+
+                if (!box)
+                    {
+                        box = document.createElement("div");
+                        box.id = "desktop-toast";
+                        box.className = "desktop-toast";
+                        box.setAttribute("role", "status");
+                        box.setAttribute("aria-live", "polite");
+                        document.body.append(box);
+                    }
+
+                box.textContent = text;
+
+                if (detail)
+                    {
+                        const more = document.createElement("pre");
+                        more.className = "desktop-toast-detail";
+                        more.textContent = detail;
+                        const hint = document.createElement("div");
+                        hint.className = "desktop-toast-hint";
+                        hint.textContent = "Take a screenshot of this for Dopey. Click to close.";
+                        box.append(more, hint);
+                    }
+
+                box.classList.toggle("is-error", isError);
+                box.classList.add("is-shown");
+                clearTimeout(toast.timer);
+
+                // Problems stay on screen until clicked, so they can be screenshotted.
+                if (!isError)
+                    {
+                        toast.timer = setTimeout(() => box.classList.remove("is-shown"), 7000);
+                    }
+
+                box.onclick = () => box.classList.remove("is-shown");
+            }
+
+        // ---------- Update button: one click checks, downloads and installs the newest version ----------
+        if (refreshButton && !$("update-app") && desktop.updateOneClick)
+            {
+                const update = document.createElement("button");
+                update.id = "update-app";
+                update.type = "button";
+                update.className = "icon-button update-button";
+                update.title = "Update OVREasy Idea Board: gets the newest version from GitHub and restarts. Your ideas are kept.";
+                update.setAttribute("aria-label", "Update the app");
+                update.textContent = "\u2B06";
+                update.addEventListener("click", async () =>
+                    {
+                        const say = (text, isError = false) => toast(text, isError);
+                        update.disabled = true;
+                        update.classList.add("is-busy");
+                        say("Looking for a newer Idea Board...");
+
+                        try
+                            {
+                                const result = await desktop.updateOneClick();
+                                const messages = {
+                                    installing: `Updating to ${result.version}. The app closes and reopens in a few seconds. Your ideas are kept.`,
+                                    current: `You're up to date on version ${result.current}.`,
+                                    "no-key": "Sign in to GitHub in Setup first, then Update can fetch new versions.",
+                                    off: `You're on version ${result.current}.`,
+                                    busy: "Already checking. Try again in a few seconds.",
+                                    error: `Couldn't reach GitHub right now. ${result.message || "Try again in a minute."}`
+                                };
+                                say(messages[result?.state] || messages.error, ["error", "no-key"].includes(result?.state));
+                                window.eggSounds?.play(result?.state === "installing" ? "chime" : result?.state === "current" ? "pop" : "wobble");
+                            }
+                        catch (error)
+                            {
+                                say(`Couldn't update right now. ${error.message || ""}`.trim());
+                            }
+                        finally
+                            {
+                                update.disabled = false;
+                                update.classList.remove("is-busy");
+                            }
+                    });
+                refreshButton.parentElement.prepend(update);
+                // Glows when a newer version is waiting.
+                desktop.onUpdate(data =>
+                    {
+                        update.classList.add("has-update");
+                        update.title = `Version ${data.version} is ready. Click to update now. Your ideas are kept.`;
+                    });
+            }
+
+        // ---------- Play button: starts the OVREasy game server if needed and opens the game ----------
+        if (refreshButton && !$("play-game") && desktop.playGame)
+            {
+                const play = document.createElement("button");
+                play.id = "play-game";
+                play.type = "button";
+                play.className = "icon-button play-button";
+                play.title = "Play OVREasy together: joins your partner if they are hosting, otherwise hosts the game here and lets them join over the internet";
+                play.setAttribute("aria-label", "Play OVREasy");
+                play.textContent = "\u25B6";
+                const say = (text, isError = false) => toast(text, isError);
+                play.addEventListener("click", async () =>
+                    {
+                        play.disabled = true;
+                        play.classList.add("is-starting");
+                        say("Cracking the game open... starting the OVREasy server.");
+                        window.eggSounds?.play("crack");
+
+                        try
+                            {
+                                const result = await desktop.playGame();
+                                const partner = result?.partner || "your partner";
+                                const gone = result?.partnerGone ? `${result.partnerGone}'s game wasn't answering, so you're hosting instead. ` : "";
+                                // Where the game is: the browser normally jumps to the front; if Windows kept it behind, say where to look.
+                                const opened = result?.browserOpened === false
+                                    ? "I couldn't open your browser, so open localhost:3000/OVREasy.html in it yourself."
+                                    : result?.browserFront === false
+                                        ? "The game opened in your browser (click it in the taskbar if it's behind this window)."
+                                        : "The game opened in your browser.";
+                                const messages = {
+                                    joined: `Joined ${result?.host}'s game. ${result?.browserOpened === false ? "I couldn't open your browser: see the Play report for the link." : opened} At the game's menu, pick Join and type ${result?.host}'s room code. Have fun!`,
+                                    hosting: `${gone}${result?.fetched ? "Got Dopey's newest game. " : ""}You're hosting${result?.localState === "started" && result?.installed ? " (installed the game's packages first)" : ""}. ${opened} At the game's menu, pick Host and tell ${partner} your room code. ${partner} presses Play in his Idea Board, then joins with that code. Keep this PC on while you play.`,
+                                    solo: `${gone}The game is open on this PC, but ${partner} can't join yet.`,
+                                    "no-folder": `${gone}There's no OVREasy game on this PC, and nobody is hosting right now. Ask ${partner} to press Play first, then press Play again to join him. Have the game? Press Play and pick its folder.`,
+                                    "wrong-folder": `${gone}There's no OVREasy game in that folder or the folders inside it (the game folder has OVREasy.html in it). Ask ${partner} to press Play first, then press Play again to join him.`,
+                                    "fetch-failed": `Couldn't download the game right now (${result?.message || "no connection"}). Check your internet and press Play again.`,
+                                    "no-node": "This PC needs Node.js to host the game. I opened the Node.js download page: install the LTS version, restart the Idea Board, then press Play again. (Or ask your partner to press Play first and join him instead.)",
+                                    slow: "The game server window opened but the game didn't answer in time. Look at the \"OVREasy game server\" window for a red error.",
+                                    error: "Couldn't start Play. Restart the Idea Board and try again."
+                                };
+                                const good = result?.state === "joined" || result?.state === "hosting";
+                                const detail = good ? "" : (result?.checks || []).map(c => `${c.ok ? "\u2714" : "\u2716"} ${c.step}${c.detail ? `: ${c.detail}` : ""}`).join("\n");
+                                toast(messages[result?.state] || messages.error, !good, detail);
+
+                                if (["joined", "hosting", "solo"].includes(result?.state))
+                                    {
+                                        window.eggSounds?.play(good ? "chime" : "wobble");
+                                        window.dispatchEvent(new CustomEvent("game-launched", {detail: {state: result.state}}));
+                                    }
+                            }
+                        catch (error)
+                            {
+                                toast(`Play hit a problem: ${error.message || error}. Restart the Idea Board and try again.`, true);
+                            }
+                        finally
+                            {
+                                play.disabled = false;
+                                play.classList.remove("is-starting");
+                            }
+                    });
+                refreshButton.parentElement.prepend(play);
+                desktop.onPlayProgress?.(data => toast(data?.text || ""));
+            }
+
+        // ---------- Share button (only on the PC that has the game and builds the app): posts the game privately for Gourds' Play ----------
+        if (refreshButton && !$("share-game") && desktop.shareGame && desktop.gameShareInfo)
+            {
+                desktop.gameShareInfo().then(info =>
+                    {
+                        if (!info?.canShare || $("share-game"))
+                            {
+                                return;
+                            }
+
+                        const share = document.createElement("button");
+                        share.id = "share-game";
+                        share.type = "button";
+                        share.className = "icon-button share-button";
+                        const titled = when => { share.title = `Share the game with Gourds: packs your OVREasy game (no node_modules) and posts it privately on GitHub. His Play button downloads it.${when ? ` Last shared ${new Date(when).toLocaleString()}.` : ""}`; };
+                        titled(info.sharedAt);
+                        share.setAttribute("aria-label", "Share the game with Gourds");
+                        const icon = document.createElement("span");
+                        icon.className = "desktop-header-icon";
+                        icon.textContent = "\u{1F95A}";
+                        const text = document.createElement("span");
+                        text.className = "desktop-header-label";
+                        text.textContent = "Share";
+                        share.append(icon, text);
+                        share.classList.add("desktop-labelled");
+                        share.addEventListener("click", async () =>
+                            {
+                                share.disabled = true;
+                                share.classList.add("is-busy");
+                                toast("Packing up the game for Gourds...");
+
+                                try
+                                    {
+                                        const result = await desktop.shareGame();
+                                        const mb = Math.max(1, Math.round((result?.size || 0) / 1048576));
+                                        const messages = {
+                                            shared: `Shared the game (${mb} MB). Next time Gourds presses Play, it downloads this copy. Press Share again whenever the game changes.`,
+                                            "no-key": "Sign in to GitHub in Setup first, then Share can post the game.",
+                                            "no-folder": "Couldn't find your OVREasy game (the folder with OVREasy.html). Pick your OVREasy folder in Setup, then press Share again.",
+                                            error: `Couldn't share the game. ${result?.message || "Try again in a minute."}`
+                                        };
+                                        toast(messages[result?.state] || messages.error, result?.state !== "shared");
+                                        window.eggSounds?.play(result?.state === "shared" ? "chime" : "wobble");
+
+                                        if (result?.state === "shared")
+                                            {
+                                                titled(new Date().toISOString());
+                                            }
+                                    }
+                                finally
+                                    {
+                                        share.disabled = false;
+                                        share.classList.remove("is-busy");
+                                    }
+                            });
+                        ($("play-game") || refreshButton).after(share);
+                    });
+            }
+
         // ---------- header buttons get a word under the icon (the window is wide enough) ----------
         const HEADER_LABELS = {
+            "play-game": "Play",
+            "update-app": "Update",
             "refresh-whiteboard": "Whiteboard",
             "toggle-idea-lab": "Idea Lab",
             "undo": "Undo",

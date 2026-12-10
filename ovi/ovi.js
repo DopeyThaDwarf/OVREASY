@@ -42,8 +42,8 @@
                 try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private storage off: he just forgets */ }
             }
 
-        const prefs = load("ib.ovi.prefs", {on: true, walk: true, glyph: true, sounds: false, helper: true, claude: true, music: true});
-        const stats = load("ib.ovi.stats", {xp: 0, mood: 70, energy: 80, pets: 0, cheers: 0, found: 0, glyph: 0, gifts: 0, born: today(), met: false, patchDay: "", routine: {}, log: {}});
+        const prefs = load("ib.ovi.prefs", {on: true, walk: true, glyph: true, sounds: false, helper: true, claude: true, music: true, eggYB: true, eggELO: true, eggHalo: true});
+        const stats = load("ib.ovi.stats", {xp: 0, mood: 70, energy: 80, pets: 0, cheers: 0, found: 0, glyph: 0, gifts: 0, born: today(), met: false, patchDay: "", routine: {}, log: {}, eggs: {last: 0, recent: [], count: 0}});
         const savePrefs = () => save("ib.ovi.prefs", prefs);
         const saveStats = () => save("ib.ovi.stats", stats);
 
@@ -157,7 +157,21 @@
         // A short reaction: hold a pose (and say something) for a while, then go back to normal.
         // bubble colors by mood, Glyph's way: busy work yellow, good news green, trouble red. Everything else plain cream.
         const TONES = {sign: "work", waiting: "work", syncing: "work", point: "work", celebrate: "done", trophy: "done", golfclap: "done", applause: "done", victory: "done", syncerror: "stop", offline: "stop", sad: "stop", cry: "stop"};
-        function react(pose, text, ms = 2600)
+        // A reaction never happens on top of a button or text: if the board moved under him, he steps
+        // off first (or tucks away) and reacts once he's standing somewhere clear.
+        function react(pose, text, ms = 2600, tries = 0)
+            {
+                let covering = false;
+                try { covering = shown && !sleeping && mode === "stand" && !hiding && !chatting && !parked && now() >= scriptedUntil && tries < 4 && !clearAt(x, y); } catch { covering = false; }      // still starting up
+                if (covering)
+                    {
+                        busyUntil = 0;
+                        tidy();
+                        if (mode === "walk" || mode === "air") { setTimeout(() => react(pose, text, ms, tries + 1), 900); return; }
+                    }
+                reactHere(pose, text, ms);
+            }
+        function reactHere(pose, text, ms = 2600)
             {
                 if (!shown) return;
                 if (sleeping) wake(true);
@@ -657,8 +671,56 @@
                 if (m >= 5 && m <= 7) return "summer";
                 return Math.random() < 0.3 ? "rainy" : "";
             }
+        // ---------- easter eggs (YoungBoy, ELO, Halo: eggward-eggs.js) ----------
+        // Rare treats: at most one every half hour, and only in place of an ordinary idle bit, so he is never busier.
+        const EGG_GAP = 30 * 60 * 1000, EGG_CHANCE = 0.15;
+        const EGG_POSE = {yb: /^egYb/, elo: /^egElo/, halo: /^eg(Down|Respawn|Jeep|Choir|Pod|Skull)/};
+        let eggTimer = 0, fredUntil = 0;
+        function playEgg(egg, force = false)
+            {
+                if (!egg || !shown) return false;
+                clearTimeout(eggTimer);
+                const steps = egg.steps.slice();
+                const next = (first) =>
+                    {
+                        const step = steps.shift();
+                        if (!step || !shown || (!force && (hiding || sleeping || mode !== "stand" || (chatting && !first)))) return;
+                        react(step.pose, step.say, step.ms);
+                        if (steps.length) eggTimer = setTimeout(() => next(false), step.ms);
+                    };
+                next(true);
+                return true;
+            }
+        function eggTry(force = false)
+            {
+                const E = root.EggwardEggs;
+                if (!E || !E.enabled(prefs).length) return false;
+                const memo = stats.eggs = Object.assign({last: 0, recent: [], count: 0}, stats.eggs);
+                if (!force && (Date.now() - memo.last < EGG_GAP || Math.random() > EGG_CHANCE)) return false;
+                const egg = E.pick(prefs, memo.recent);
+                if (!egg) return false;
+                memo.last = Date.now();
+                memo.count++;
+                memo.recent.push(egg.id);
+                if (memo.recent.length > 30) memo.recent.shift();
+                saveStats();
+                return playEgg(egg) && egg.id;
+            }
+        function stopEggs(topic)
+            {
+                clearTimeout(eggTimer);
+                if (EGG_POSE[topic]?.test(currentPose())) { busyUntil = 0; setPose(basePose = "idle"); bubble.classList.remove("on"); }
+            }
+        function eggFactLine(topic)
+            {
+                const pack = root.EggwardFacts?.[topic];
+                if (!pack?.facts?.length) return "";
+                return `One more, from Glyph's checked facts (as of ${pack.asOf}): ${pick(pack.facts).t}`;
+            }
+
         function idleBit()
             {
+                if (eggTry()) return;
                 const tired = stats.energy < 35 || stats.mood < 40;
                 const pool = tired ? IDLE.tired : Math.random() < 0.18 ? IDLE.game : Math.random() < 0.35 ? IDLE.lively : IDLE.calm;
                 let choice = pick(pool.filter(name => !recentIdle.includes(name) && root.OviSprite.POSES[name])) || "think";
@@ -1040,7 +1102,18 @@
         function answer(question)
             {
                 const q = String(question || "").toLowerCase().trim();
+                answer.eggPose = "";
                 if (!q) return "Ask me anything about the board or OVREasy.";
+                const fanTopic = root.EggwardEggs?.askTopic?.(q);
+                if (fanTopic && root.EggwardEggs.enabled(prefs).includes(fanTopic))
+                    {
+                        const egg = root.EggwardEggs.pick(prefs, stats.eggs?.recent || [], {topic: fanTopic, noRare: true});
+                        if (egg)
+                            {
+                                answer.eggPose = egg.steps[egg.steps.length - 1].pose;
+                                return [egg.steps.map(step => step.say).filter(Boolean).join(" "), eggFactLine(fanTopic)].filter(Boolean).join("\n");
+                            }
+                    }
                 if (/\b(who|what) are you\b|\byour name\b|\babout you(rself)?\b|\bwho is (eggward|ovi)\b|\bwhat happened to ovi\b|^\s*(eggward|ovi)\s*\??$/.test(q)) return "I'm Eggward (I used to be Ovi), the Idea Board's egg. I keep an eye on your ideas and know my way around OVREasy's helper notes. I only read the board, I never change it.";
                 if (/\bglyph\b/.test(q)) return "Glyph is my good friend. When Glyph is running on this PC, he comes over to say hi, and he tells me what Claude is working on so I can hold up a sign.";
                 if (/^\s*(help|\?|what can you do|what do you know|what can i ask( you)?|how do i use you)\b/.test(q)) return "Ask me what's Active, what's next for you, how the Inbox looks, what changed today, or about debates and Trash. I also know OVREasy from your helper notes: how to run it, controls, weapons, maps, turns, the roadmap, VR, physics, models, sound and open questions.";
@@ -1215,7 +1288,9 @@
                         claudeButton.hidden = false;
                         const fromNotes = Boolean(src);
                         const unsure = /^My best match/.test(a);
-                        react(unsure ? "ponder" : fromNotes ? pick(["scroll", "present", "quiteso"]) : /don't have that one/.test(a) ? "shrug" : "talk", "", 2600);
+                        const eggPose = answer.eggPose;
+                        answer.eggPose = "";
+                        react(eggPose || (unsure ? "ponder" : fromNotes ? pick(["scroll", "present", "quiteso"]) : /don't have that one/.test(a) ? "shrug" : "talk"), "", 2600);
                         busyUntil = poseUntil = now() + 3600000;                     // still chatting
                                 // the answer is in the box already, so no speech bubble hiding behind it
                         addXp(1);
@@ -1501,6 +1576,7 @@
                 if (!shown) return;
                 if (!metGlyphThisVisit) { metGlyphThisVisit = true; stats.glyph++; addXp(2); }
                 poked();
+                if (now() < fredUntil && (what === "jump" || what === "annoyed")) return;      // he's already answering the Fred remark
                 const acts = {
                     wave: () => react("tiphat", pick(["Good day, Glyph!", "Glyph! Come see the board.", "Ah, my dear friend Glyph."])),
                     boop: () => { react("zap", pick(["Bzzt! Hi Glyph.", "Boop! Careful, that's my idea crack.", "Hehe. Boop back!"]), 1800); body.classList.add("zap"); setTimeout(() => body.classList.remove("zap"), 900); },
@@ -1514,6 +1590,14 @@
                 };
                 (acts[what] || (() => {}))();
             }
+        // A line Glyph hands him. When it's the "Fred is my favorite" bit, he answers in his own words instead.
+        function fromGlyph(text)
+            {
+                if (!shown) return;
+                const fred = root.EggwardEggs?.fredReply?.(text);
+                if (fred) { fredUntil = now() + 1500; playEgg(fred, true); return; }
+                react("talk", text, 3200);
+            }
         function startLink()
             {
                 if (link || !prefs.glyph || typeof root.PetLink !== "function") return;
@@ -1523,7 +1607,7 @@
                     kind: "idea egg",
                     getRect: () => shown ? body.getBoundingClientRect() : NONE,
                     getPlats: () => shown ? plats().filter(p => !p.floor).map(p => ({x1: p.x1, x2: p.x2, y: p.y})) : [],
-                    say: text => { if (shown) react("talk", text, 3200); },
+                    say: fromGlyph,
                     act: glyphAct
                 });
             }
@@ -1583,7 +1667,8 @@
                 if (!fresh && Math.random() < 0.55) return;                  // he dances on and off, not all the time
                 const moves = DANCES[song.style.name] || DANCES.pop;
                 el.classList.add("beat");
-                react(pick(moves), fresh && song.title ? `♪ ${String(song.title).slice(0, 40)}${song.artist ? `, ${String(song.artist).slice(0, 30)}` : ""} ♪` : "", 7000);
+                const fan = fresh ? root.EggwardEggs?.musicEgg?.(prefs, song) : null;      // YoungBoy, ELO or a Halo song (only with that switch on)
+                react(fan ? fan.steps[0].pose : pick(moves), fan ? fan.steps[0].say : fresh && song.title ? `♪ ${String(song.title).slice(0, 40)}${song.artist ? `, ${String(song.artist).slice(0, 30)}` : ""} ♪` : "", 7000);
                 danceUntil = now() + 7000 + 9000 * Math.random();
                 setTimeout(() => { if (now() >= busyUntil) el.classList.remove("beat"); }, 7100);
                 if (fresh) addXp(1);
@@ -1613,6 +1698,10 @@
                             <label class="setup-check"><input id="ovi-claude" type="checkbox"> Hold up a sign while Claude works on OVREasy or the board (needs Glyph running)</label>
                             <label class="setup-check"><input id="ovi-music" type="checkbox"> Dance when music plays on this PC</label>
                             <label class="setup-check"><input id="ovi-sounds" type="checkbox"> Egg sounds from him (volume is in the Egg sounds card)</label>
+                            <p class="setup-explain ovi-eggs-head">Easter eggs: rare little treats now and then. Ask him about one in his Ask box to see one on purpose.</p>
+                            <label class="setup-check"><input id="ovi-egg-yb" type="checkbox"> YoungBoy easter eggs</label>
+                            <label class="setup-check"><input id="ovi-egg-elo" type="checkbox"> ELO easter eggs</label>
+                            <label class="setup-check"><input id="ovi-egg-halo" type="checkbox"> Halo easter eggs</label>
                         </div>
                     </div>
                     <div class="ovi-bars">
@@ -1638,6 +1727,9 @@
                 bind("ovi-helper", "helper");
                 bind("ovi-claude", "claude", value => { if (!value) clearSign(); });
                 bind("ovi-music", "music", value => { if (!value) stopMusic(); });
+                bind("ovi-egg-yb", "eggYB", value => { if (!value) stopEggs("yb"); });
+                bind("ovi-egg-elo", "eggELO", value => { if (!value) stopEggs("elo"); });
+                bind("ovi-egg-halo", "eggHalo", value => { if (!value) stopEggs("halo"); });
                 doc.getElementById("ovi-meet").addEventListener("click", openMeet);
                 doc.getElementById("ovi-call").addEventListener("click", callOver);
                 refreshCard();
@@ -1746,6 +1838,8 @@
             stopThinking: () => { nextThink = Infinity; },
             gameAnswer: q => gameAnswer(q), claudeTick: () => claudeTick(), musicTick: (forget) => { if (forget) { songKey = ""; danceUntil = 0; busyUntil = 0; } return musicTick(); }, idleBit: () => idleBit(), signText: () => signText, scripted: () => now() < scriptedUntil,
             tips: () => tips(),
+            eggTry: force => eggTry(force), playEgg: id => playEgg(root.EggwardEggs?.byId(id)), eggPose: () => answer.eggPose || "",
+            eggPoses: () => EGG_POSE, fromGlyph: text => fromGlyph(text),
             stats: () => JSON.parse(JSON.stringify(stats)),
             prefs: () => ({...prefs})
         };

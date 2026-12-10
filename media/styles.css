@@ -2762,3 +2762,17 @@ body.vscode-high-contrast-light {
     display: block;
     margin: 0 0 6px;
 }
+
+/* Empty spots get a little egg, so a blank list feels like part of the board instead of a gap. */
+.empty::before {
+    content: "\1F95A";
+    display: block;
+    margin-bottom: 4px;
+    font-size: 18px;
+    font-style: normal;
+    opacity: 0.75;
+}
+
+.empty button {
+    margin-top: 6px;
+}

@@ -350,3 +350,127 @@ input[type="range"] {
 .desktop-snapshot[aria-selected="true"] small {
     color: #e6f2ec;
 }
+
+/* Play button: the one green, go-now button in the gold header. */
+.topbar .icon-button.play-button {
+    border-color: var(--ovr-green-deep);
+    color: #ffffff;
+    background: var(--ovr-green);
+}
+
+.topbar .icon-button.play-button:hover {
+    background: var(--ovr-green-deep);
+}
+
+.topbar .icon-button.play-button.is-starting {
+    animation: play-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes play-pulse {
+    50% {
+        box-shadow: 0 0 0 4px rgba(46, 110, 94, 0.35);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .topbar .icon-button.play-button.is-starting {
+        animation: none;
+    }
+}
+
+/* Update button: quiet until a new version waits, then it glows gold-green. */
+.topbar .icon-button.update-button.has-update {
+    border-color: var(--ovr-green-deep);
+    color: #ffffff;
+    background: var(--ovr-green);
+    animation: play-pulse 1.4s ease-in-out infinite;
+}
+
+.topbar .icon-button.update-button.is-busy,
+.topbar .icon-button.share-button.is-busy {
+    opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .topbar .icon-button.update-button.has-update {
+        animation: none;
+    }
+}
+
+/* Toast: Play and Update messages that always show, bottom centre, tap to dismiss. */
+.desktop-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 9999;
+    max-width: min(560px, calc(100vw - 32px));
+    border: 1px solid var(--ovr-edge, rgba(246, 187, 62, 0.3));
+    border-left: 4px solid var(--ovr-green, #2e6e5e);
+    border-radius: 10px;
+    padding: 11px 15px;
+    color: #f3ead8;
+    background: #24211c;
+    box-shadow: 0 18px 50px rgba(20, 12, 0, 0.45);
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+    transition: opacity 0.22s, transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+    cursor: pointer;
+}
+
+.desktop-toast.is-shown {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+
+.desktop-toast.is-error {
+    border-left-color: var(--danger, #e66b63);
+}
+
+.desktop-toast-detail {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    font: 12px/1.5 Consolas, "Cascadia Mono", monospace;
+    white-space: pre-wrap;
+}
+
+.desktop-toast-hint {
+    margin-top: 6px;
+    opacity: 0.7;
+    font-size: 12px;
+}
+
+.desktop-toast.is-error {
+    cursor: pointer;
+}
+
+/* Narrow window: the tabs stay on one row and slide sideways instead of breaking into a jumble of two-line pills. */
+@media (max-width: 760px) {
+    .tabs {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+    }
+
+    .tabs .tab {
+        flex: 0 0 auto;
+        padding-inline: 12px;
+        white-space: nowrap;
+        scroll-snap-align: start;
+    }
+}
+
+/* Long words never spill out of the header line. */
+.topbar #board-location,
+.topbar .board-location {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+

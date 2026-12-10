@@ -1,7 +1,7 @@
 // OVREasy Idea Board phone app: keeps the app's own files on the phone so it opens offline,
 // and swaps to a new version as soon as one is published. Board data never goes through here
 // (that lives in the app's own storage and on GitHub), and GitHub requests always go to the network.
-const CACHE = "ib-1.0.0-12541d6ab2";
+const CACHE = "ib-1.1.0-f7842b3637";
 const FILES = [
  "./",
  "desktop-dialogs.html",
@@ -31,6 +31,8 @@ const FILES = [
  "mobile/mobile.css",
  "mobile/viewer.js",
  "ovi/eggward-brain.js",
+ "ovi/eggward-eggs.js",
+ "ovi/eggward-facts.js",
  "ovi/eggward-knowledge.js",
  "ovi/ovi-sprite.js",
  "ovi/ovi.css",

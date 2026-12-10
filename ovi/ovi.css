@@ -442,3 +442,24 @@
 .ovAsk .ovAskGo { background: transparent !important; color: var(--eg-gold) !important; border: 1px solid var(--eg-gold) !important; font-weight: 700; }
 .ovAsk .ovAskGo:hover { background: rgba(246, 187, 62, .14) !important; }
 .ovAsk .ovAskEnd button[data-close] { background: rgba(255, 255, 255, .08) !important; color: var(--eg-text) !important; border: 1px solid rgba(255, 255, 255, .2) !important; }
+
+/* ---------- easter eggs (YoungBoy, ELO, Halo): his own props, all motion stays inside his own picture ---------- */
+.ov-sp .oSaucer .oLite { animation: egLite .9s steps(1) infinite; } .ov-sp .oSaucer .l1, .ov-sp .oSaucer .l3 { animation-delay: -.45s; }
+.ov-sp .oSaucerBeam { animation: ovGlow 1.2s ease-in-out infinite; }
+.ov-sp .oCello .oBow { transform-box: view-box; transform-origin: 76px 104px; animation: egBow 1.1s ease-in-out infinite alternate; }
+.ov-sp .oTink text { animation: ovFloat2 1s ease-out infinite; } .ov-sp .oTink .t2 { animation-delay: .5s; }
+.ov-sp .oLasers path { animation: egLaser 1.3s ease-in-out infinite alternate; } .ov-sp .oLasers .z1, .ov-sp .oLasers .z3 { animation-delay: -.65s; }
+.ov-sp .oFog ellipse { animation: ovFloat 3s ease-in-out infinite; }
+.ov-sp .oChoir { animation: ovGlow 2.4s ease-in-out infinite; }
+.ov-sp .oCount text { opacity: 0; animation: egCount 3s linear both; } .ov-sp .oCount .c2 { animation-delay: 1s; } .ov-sp .oCount .c1 { animation-delay: 2s; }
+.oa-pod .oAll { animation: egPodDrop .75s cubic-bezier(.5, 0, .9, .6) both; }
+.ov-sp .oPod .oFlame { animation: ovGlow .2s ease-in-out infinite; }
+.ov-sp .oPodOpen g { transform-box: view-box; animation: egPodFall 1.4s ease-in both; }
+.ov-sp .oPodOpen .pl { transform-origin: 21px 122px; --egx: -18px; } .ov-sp .oPodOpen .pr { transform-origin: 99px 122px; --egx: 18px; }
+@keyframes egLite { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes egBow { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@keyframes egLaser { from { opacity: .25; } to { opacity: .9; } }
+@keyframes egCount { 0% { opacity: 0; } 4% { opacity: 1; } 30% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes egPodDrop { from { transform: translateY(-70px); opacity: 0; } 30% { opacity: 1; } 85% { transform: translateY(3px); } to { transform: translateY(0); } }
+@keyframes egPodFall { from { transform: scale(.55) translateY(0); opacity: 1; } to { transform: scale(.55) translate(var(--egx), 30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ov-sp .oCount text { opacity: 1; } .ov-sp .oPodOpen g { transform: scale(.55); opacity: .6; } }
