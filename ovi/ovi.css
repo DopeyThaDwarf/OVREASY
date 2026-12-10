@@ -308,7 +308,11 @@
 .ovGalleryHead { margin: 14px 0 0; font-size: 13px; color: var(--ovr-gold, #f6bb3e); }
 .ovGalleryHead span { font-weight: 500; opacity: .7; margin-left: 4px; }
 .ovChips button:hover, .ovChips button:focus-visible, .ovMenu button:hover, .ovMenu button:focus-visible, .ovAsk .ovAskEnd button:hover { background: var(--ovr-gold, #f6bb3e); color: var(--ovr-ink, #2a2013); }
-.ovi.parked .ovBody { clip-path: inset(0 0 58% 0); filter: none; }
+.ovi.parked .ovBody { clip-path: inset(0 0 27% 0); filter: none; }
+/* Parked at the bottom edge he sits in a little gold egg cup, so it reads as a resting spot, never as stuck. */
+.ovi.parked::after { content: ""; position: absolute; left: 50%; top: 41px; width: 54px; height: 14px; transform: translateX(-50%); border-radius: 4px 4px 27px 27px / 4px 4px 16px 16px; background: linear-gradient(#f6bb3e, #c98d1c); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 -1px 0 #2a2013; pointer-events: none; animation: ovCupIn .35s ease-out; }
+@keyframes ovCupIn { from { transform: translate(-50%, 10px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ovi.parked::after { animation: none; } }
 /* 1.5.5: boxes follow him, fit the screen (scroll inside) and drag by their top bar */
 .ovMenu, .ovAsk { overflow: auto; overscroll-behavior: contain; max-height: calc(100vh - 16px); }
 .ovMenu { min-width: 200px; }

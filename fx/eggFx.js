@@ -74,7 +74,10 @@
                     }
 
                 document.body.append(layer);
-                setTimeout(() => layer.remove(), 1100);
+                // Cleans up as soon as the last shell lands, with a timer as a backup, so no stray shell is ever left behind.
+                let landed = 0;
+                layer.addEventListener("animationend", () => { landed += 1; if (landed >= 9) layer.remove(); });
+                setTimeout(() => layer.remove(), 1000);
             }
 
         document.addEventListener("click", event =>

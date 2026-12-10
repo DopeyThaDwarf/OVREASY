@@ -561,7 +561,7 @@
             {
                 ghost();
                 placeBubble();
-                const shift = hiding?.tucked || parked ? FEET - SIZE * 0.42 : 0;
+                const shift = hiding?.tucked ? FEET - SIZE * 0.42 : parked ? FEET - SIZE * 0.74 : 0;      // parked: eyes and monocle stay in view, sitting in his egg cup
                 el.style.transform = `translate(${Math.round(x - W / 2)}px, ${Math.round(y - FEET + shift)}px)`;
             }
 
@@ -754,13 +754,14 @@
                 // peek up from a side gutter (half off the edge is fine), left first since the version badge sits bottom-right
                 const fy = live(floor)?.y ?? innerHeight - 2;
                 const edges = [12, 18, innerWidth - 34, innerWidth - 40];
-                standOn(floor, edges.find(cx => clearAt(cx, fy, SIZE * 0.45, null, true)) ?? 8);
+                standOn(floor, edges.find(cx => clearAt(cx, fy, SIZE * 0.65, null, true)) ?? edges.find(cx => clearAt(cx, fy, SIZE * 0.45, null, true)) ?? 8);
                 parked = true;
                 el.classList.add("parked");
+                el.title = "Eggward is resting in his egg cup until there's a clear spot. Tap him for his menu.";
                 setPose("peek");
                 place();
             }
-        function unpark() { if (!parked) return; parked = false; el.classList.remove("parked"); }
+        function unpark() { if (!parked) return; parked = false; el.classList.remove("parked"); el.removeAttribute("title"); }
 
         // ---------- touching him ----------
         // He never takes a click meant for the board: Ovi lets clicks through, and only a press on an empty spot over him is his.
@@ -1832,7 +1833,7 @@
         // ---------- test and debug hooks ----------
         root.__oviDbg = {
             state: () => ({x, y, mode, pose: currentPose(), shown, sleeping, hiding: Boolean(hiding), busy: now() < busyUntil, onFloor: Boolean(on?.floor), onCard: Boolean(on?.el?.classList?.contains("idea-card")), bubble: bubble.classList.contains("on") ? bubble.textContent : "", level: level(), xp: stats.xp, linked: Boolean(link), chatting, parked, job}),
-            plats, clearAt: (cx, cy) => clearAt(cx, cy), isClearNow: () => clearAt(x, y, hiding?.tucked || parked ? SIZE * 0.45 : SIZE * 0.95, null, parked), parked: () => parked, react, say, answer, glyphAct, petted, openMenu, openAsk, openMeet, hideAndSeek, foundHim, toyChase, explore, callOver, nap, wake: () => wake(false), setOn,
+            plats, clearAt: (cx, cy) => clearAt(cx, cy), isClearNow: () => clearAt(x, y, hiding?.tucked ? SIZE * 0.45 : parked ? SIZE * 0.45 : SIZE * 0.95, null, parked), parked: () => parked, react, say, answer, glyphAct, petted, openMenu, openAsk, openMeet, hideAndSeek, foundHim, toyChase, explore, callOver, nap, wake: () => wake(false), setOn,
             goToCard: index => { const p = plats().filter(q => !q.floor)[index]; if (!p) return false; const s = nearestSpot(p, (p.x1 + p.x2) / 2); return s == null ? false : goTo(p, s); },
             throwAt: (tvx, tvy) => { stopMove(); air = {target: null, thrown: true, boost: false, roll: false, fromY: y}; vx = tvx; vy = tvy; g = G; mode = "air"; on = null; setPose("fall"); },
             stopThinking: () => { nextThink = Infinity; },

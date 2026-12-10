@@ -357,7 +357,7 @@
                     {
                         setPill("setup-github-status", info?.hasToken ? "bad" : "off", info?.hasToken ? "Not working" : "Not connected");
                         box.dataset.state = info?.hasToken ? "bad" : "";
-                        box.textContent = info?.hasToken ? `Problem: ${result.error}` : "Not connected yet. Ideas you add are kept on this PC and shared once you connect.";
+                        box.textContent = info?.hasToken ? `Problem: ${result.error}` : "Not connected yet. Ideas you add are kept on this device and shared once you connect.";
                     }
             }
 
