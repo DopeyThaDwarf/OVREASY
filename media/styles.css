@@ -2776,3 +2776,10 @@ body.vscode-high-contrast-light {
 .empty button {
     margin-top: 6px;
 }
+
+/* Category groups inside Inbox and Done sit on a thin rail, so it's clear they belong to that list. */
+.board-section .category-group {
+    margin-left: 10px;
+    padding-left: 8px;
+    border-left: 1px solid var(--ovr-hairline, rgba(255, 255, 255, 0.12));
+}

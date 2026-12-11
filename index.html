@@ -74,6 +74,8 @@
                 <h3 id="setup-github-title"><span class="setup-step">1</span> Connect GitHub <small>(needed for sharing with your partner)</small></h3>
                 <span id="setup-github-status" class="setup-pill" data-state="checking">Checking...</span>
             </div>
+            <details id="setup-connect-steps" class="setup-connect-steps" open>
+            <summary>Connect GitHub, or change the saved key</summary>
             <p class="setup-explain">The board is shared through the <b>DopeyThaDwarf/Idea-Board</b> GitHub repository, the same one the VS Code extension uses. The app needs a GitHub key (a "token") so it can read and save that one file for you.</p>
             <p class="setup-explain"><b>Easiest:</b> click <b>Sign in with GitHub</b>. If this PC already has Git, it uses the GitHub sign-in that's already there, or opens GitHub's normal sign-in window once.</p>
             <div class="setup-row">
@@ -94,6 +96,7 @@
                 <input id="setup-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your GitHub key here (ghp_...)" aria-label="GitHub key">
                 <button id="setup-save-token" type="button">Save &amp; test</button>
             </div>
+            </details>
             <p id="setup-github-result" class="setup-result" role="status"></p>
             <div class="setup-row setup-row-end">
                 <button id="setup-test-again" type="button" class="secondary">Test again</button>

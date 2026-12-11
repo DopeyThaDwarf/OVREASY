@@ -1,7 +1,7 @@
 // OVREasy Idea Board phone app: keeps the app's own files on the phone so it opens offline,
 // and swaps to a new version as soon as one is published. Board data never goes through here
 // (that lives in the app's own storage and on GitHub), and GitHub requests always go to the network.
-const CACHE = "ib-1.1.1-0ff79cdfe1";
+const CACHE = "ib-1.1.2-e1f1cbba4f";
 const FILES = [
  "./",
  "desktop-dialogs.html",

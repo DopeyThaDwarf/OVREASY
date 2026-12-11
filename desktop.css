@@ -474,3 +474,16 @@ input[type="range"] {
     white-space: nowrap;
 }
 
+/* Setup step 1: the sign-in steps fold away once GitHub works. */
+.setup-connect-steps > summary {
+    cursor: pointer;
+    margin: 4px 0 8px;
+    color: var(--ovr-gold, #f6bb3e);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.setup-connect-steps:not([open]) > summary {
+    margin-bottom: 0;
+}
+

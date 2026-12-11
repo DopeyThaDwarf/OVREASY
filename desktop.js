@@ -330,6 +330,16 @@
                 $("setup-githubupdates-status").textContent = info.githubUpdateStatus ? `Last check: ${info.githubUpdateStatus}.` : "";
                 $("setup-prompt-target").value = info.promptTarget || "Claude";
                 $("setup-remove-token").hidden = !info.hasToken;
+
+                // Once GitHub works, the sign-in steps fold away so Setup is short; they open again with one click.
+                const connectSteps = $("setup-connect-steps");
+
+                const keyState = info.hasToken ? "saved" : "missing";
+                if (connectSteps && connectSteps.dataset.keyState !== keyState)
+                    {
+                        connectSteps.open = !info.hasToken;
+                        connectSteps.dataset.keyState = keyState;
+                    }
                 $("setup-test-again").hidden = !info.hasToken;
 
                 const imported = info.importResult;
