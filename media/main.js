@@ -769,12 +769,15 @@ function renderReview()
         reviewCollapseCount.textContent = String(findings.length);
 
         reviewSummary.hidden = false;
-        reviewSummary.innerHTML = `<span><b>${summary.files}</b> files</span><span><b>${summary.lines.toLocaleString()}</b> lines</span><span class="high"><b>${summary.high}</b> high</span><span><b>${summary.medium}</b> medium</span><span><b>${summary.low}</b> low</span>`;
+        reviewSummary.innerHTML = `<span><b>${summary.files}</b> files</span><span><b>${summary.lines.toLocaleString()}</b> lines</span><span class="${summary.high ? "high" : ""}"><b>${summary.high}</b> high</span><span><b>${summary.medium}</b> medium</span><span><b>${summary.low}</b> low</span>`;
         showHiddenFindings.disabled = reviewIgnoredIds.length === 0;
+        showHiddenFindings.hidden = reviewIgnoredIds.length === 0; // nothing hidden, nothing to show
         showHiddenFindings.textContent = reviewIgnoredIds.length ? `Show Hidden (${reviewIgnoredIds.length})` : "Show Hidden";
         reviewResults.innerHTML = findings.length
             ? findings.map(reviewFindingCard).join("")
-            : `<p class="empty">No visible findings match these filters.</p>`;
+            : reviewReport.findings.length
+                ? `<p class="empty">No visible findings match these filters.</p>`
+                : `<p class="empty">No problems found in the code. Clean as a fresh shell.</p>`;
         syncCollapseState(document.getElementById("review-panel"));
     }
 

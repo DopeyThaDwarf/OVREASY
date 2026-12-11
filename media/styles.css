@@ -2857,3 +2857,8 @@ body.vscode-high-contrast-light {
     .card-more { position: static; }
     .card-more-menu { left: 8px; right: 8px; top: auto; margin-top: 6px; width: auto; max-width: none; }
 }
+
+/* Review: "Show Hidden" only appears once something is hidden. */
+#show-hidden-findings[hidden] {
+    display: none;
+}
