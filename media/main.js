@@ -1105,6 +1105,19 @@ function actionButtons(idea, indexInSection, sectionLength)
             }
 
         buttons.push(`<button data-action="delete" data-id="${escapeHtml(idea.id)}" class="icon-button danger" title="Move to shared Trash for 30 days" aria-label="Move idea to Trash">&#215;</button>`);
+
+        // Active cards keep their main moves in view (Edit, Walkthrough, Guide, Complete or Take Over);
+        // everything else tucks into a "More" menu so the card stays one tidy row.
+        if (idea.status === "active")
+            {
+                const main = /data-action="(edit|walkthrough|pop-out-guide|complete|takeover)"/;
+                const front = buttons.filter(html => main.test(html));
+                const tucked = buttons.filter(html => !main.test(html));
+                return front.join("")
+                    + `<details class="card-more"><summary class="secondary" title="More actions for this idea" aria-label="More actions for this idea">More &#9662;</summary>`
+                    + `<div class="card-more-menu" role="group" aria-label="More actions">${tucked.join("")}</div></details>`;
+            }
+
         return buttons.join("");
     }
 
@@ -1389,6 +1402,33 @@ captureForm.addEventListener("submit", event =>
 
 // Long notes start folded to a few lines so the board stays easy to scan; "Show more" opens them.
 const LONG_NOTES = 360;
+// Active cards' "More" menu: one open at a time; it closes after a choice, a click elsewhere or Escape.
+document.addEventListener("click", event =>
+    {
+        const inside = event.target.closest?.(".card-more");
+        document.querySelectorAll(".card-more[open]").forEach(menu =>
+            {
+                if (menu !== inside || event.target.closest(".card-more-menu button"))
+                    {
+                        menu.open = false;
+                    }
+            });
+    });
+
+document.addEventListener("keydown", event =>
+    {
+        if (event.key !== "Escape")
+            {
+                return;
+            }
+
+        document.querySelectorAll(".card-more[open]").forEach(menu =>
+            {
+                menu.open = false;
+                menu.querySelector("summary")?.focus();
+            });
+    });
+
 const expandedNotes = new Set();
 
 function notesBlock(idea)
