@@ -524,6 +524,38 @@ function touchIdea(idea)
         idea.updatedBy = collaboratorName;
     }
 
+// Who a card is waiting on: whoever has it Active, else its queue lane, else who it's assigned to.
+// Shared / Both / Unassigned cards wait on the partner (the one who didn't press Nudge).
+function nudgeTarget(idea)
+    {
+        const people = ["Dopey", "Gourds"];
+        const owner = idea.status === "active" && people.includes(idea.activeBy) ? idea.activeBy
+            : idea.status === "queue" && people.includes(idea.queueLane) ? idea.queueLane
+            : people.includes(idea.assignedTo) ? idea.assignedTo
+            : "";
+        return owner || otherQueueLane();
+    }
+
+function nudgedForMe(idea)
+    {
+        return Boolean(idea.nudge && idea.nudge.to === collaboratorName && idea.status !== "done");
+    }
+
+function nudgeAge(at)
+    {
+        const minutes = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000));
+        return minutes < 1 ? "just now" : minutes < 60 ? `${minutes}m ago` : minutes < 48 * 60 ? `${Math.round(minutes / 60)}h ago` : `${Math.round(minutes / 1440)}d ago`;
+    }
+
+// Nudged cards go first in a list; otherwise the order is kept.
+function nudgeFirst(ideas)
+    {
+        return ideas
+            .map((idea, index) => ({idea, index}))
+            .sort((left, right) => Number(nudgedForMe(right.idea)) - Number(nudgedForMe(left.idea)) || left.index - right.index)
+            .map(item => item.idea);
+    }
+
 function myQueueLane()
     {
         return collaboratorName === "Gourds" ? "Gourds" : "Dopey";
@@ -618,7 +650,9 @@ function renderCollaboratorStrip()
         const myCount = board.ideas.filter(idea => idea.status === "queue" && idea.queueLane === myLane).length;
         const sharedCount = board.ideas.filter(idea => idea.status === "queue" && idea.queueLane === "Shared").length;
         const debateCount = board.discussions.filter(discussion => discussion.status === "open").length;
-        collaboratorStrip.innerHTML = `<span><b>${escapeHtml(collaboratorName)}</b> signed in</span><button data-strip-action="my-work"><b>${myCount}</b> My Queue</button><button data-strip-action="shared"><b>${sharedCount}</b> Shared</button><button data-strip-action="debates"><b>${debateCount}</b> Open Debates</button>`;
+        const nudgeCount = board.ideas.filter(nudgedForMe).length;
+        const nudgeButton = nudgeCount ? `<button data-strip-action="nudges" class="strip-nudge" title="Your partner wants these moving. They're at the top of the board."><b>${nudgeCount}</b> Nudge${nudgeCount === 1 ? "" : "s"} for you</button>` : "";
+        collaboratorStrip.innerHTML = `<span><b>${escapeHtml(collaboratorName)}</b> signed in</span>${nudgeButton}<button data-strip-action="my-work"><b>${myCount}</b> My Queue</button><button data-strip-action="shared"><b>${sharedCount}</b> Shared</button><button data-strip-action="debates"><b>${debateCount}</b> Open Debates</button>`;
     }
 
 function formatShortDate(value)
@@ -1098,6 +1132,17 @@ function actionButtons(idea, indexInSection, sectionLength)
                     }
             }
 
+        if (nudgedForMe(idea))
+            {
+                buttons.push(`<button data-action="nudge-ack" data-id="${escapeHtml(idea.id)}" class="nudge-ack" title="Tell ${escapeHtml(idea.nudge.by)} you're on it and clear the nudge">On it</button>`);
+            }
+        else if (idea.status !== "done" && ["Dopey", "Gourds"].includes(collaboratorName))
+            {
+                const target = nudgeTarget(idea);
+                const already = idea.nudge && idea.nudge.by === collaboratorName && idea.nudge.to === target;
+                buttons.push(`<button data-action="nudge" data-id="${escapeHtml(idea.id)}" class="nudge-button${already ? " is-sent" : ""}" title="${already ? `You nudged ${escapeHtml(target)} ${nudgeAge(idea.nudge.at)}. Press again to nudge harder.` : `Poke ${escapeHtml(target)}: this card goes to the top of their board and pops up a notification`}">&#128276; ${already ? `Nudged${idea.nudge.count > 1 ? ` &times;${idea.nudge.count}` : ""}` : `Nudge ${escapeHtml(target)}`}</button>`);
+            }
+
         if (idea.status !== "done")
             {
                 buttons.push(`<button data-action="done" data-id="${escapeHtml(idea.id)}" class="secondary" title="Mark done without starting another idea">Done</button>`);
@@ -1113,7 +1158,7 @@ function actionButtons(idea, indexInSection, sectionLength)
         // everything else tucks into a "More" menu so the card stays one tidy row.
         if (idea.status === "active")
             {
-                const main = /data-action="(edit|walkthrough|pop-out-guide|complete|takeover)"/;
+                const main = /data-action="(edit|walkthrough|pop-out-guide|complete|takeover|nudge|nudge-ack)"/;
                 const front = buttons.filter(html => main.test(html));
                 const tucked = buttons.filter(html => !main.test(html));
                 return front.join("")
@@ -1135,7 +1180,13 @@ function renderCard(idea, indexInSection, sectionLength)
         const laneBadge = idea.status === "queue" ? `<span class="lane-badge lane-${escapeHtml(idea.queueLane.toLowerCase())}">${escapeHtml(idea.queueLane)} queue</span>`
             : idea.status === "active" ? `<span class="lane-badge active-badge ${activeOwner ? `lane-${activeOwner.toLowerCase()}` : "lane-shared"}" title="${activeOwner ? `${activeOwner} made this Active` : "Active"}">Active${activeOwner ? ` &middot; ${activeOwner}` : ""}</span>` : "";
 
-        return `<article class="idea-card ${categoryClass(idea.category)} ${idea.status === "active" ? "is-active" : ""}" data-idea-id="${escapeHtml(idea.id)}">
+        const nudgeBanner = nudgedForMe(idea)
+            ? `<p class="nudge-banner" role="status">&#128276; <b>${escapeHtml(idea.nudge.by)} nudged you</b>${idea.nudge.count > 1 ? ` &times;${idea.nudge.count}` : ""} &middot; ${nudgeAge(idea.nudge.at)}. Keep this one moving.</p>`
+            : idea.nudge && idea.nudge.by === collaboratorName && idea.status !== "done"
+            ? `<p class="nudge-sent">&#128276; You nudged ${escapeHtml(idea.nudge.to)} ${nudgeAge(idea.nudge.at)}</p>`
+            : "";
+
+        return `<article class="idea-card ${categoryClass(idea.category)} ${idea.status === "active" ? "is-active" : ""} ${nudgedForMe(idea) ? "is-nudged" : ""}" data-idea-id="${escapeHtml(idea.id)}">${nudgeBanner}
             <div class="card-heading">
                 <div>
                     <span class="category">${category}</span>
@@ -1222,6 +1273,9 @@ function render()
                         ideas.sort((left, right) => Number(right.activeBy === myQueueLane()) - Number(left.activeBy === myQueueLane()));
                     }
 
+                // Nudges are prioritized: a nudged card jumps to the top of its section.
+                ideas.splice(0, ideas.length, ...nudgeFirst(ideas));
+
                 const allSectionIdeas = board.ideas.filter(idea => idea.status === section.status);
 
                 if (filters.status !== "all" && filters.status !== section.status)
@@ -1284,7 +1338,7 @@ function renderQueueLanes(visibleIdeas)
                     : '<p class="empty">No work in this lane. Fresh out of eggs.</p>';
                 return `<details class="queue-lane lane-${lane.toLowerCase()}" data-collapse-key="board-queue-lane-${lane.toLowerCase()}" data-default-open="true" data-filter-reveal="true" open>
                     <summary class="queue-lane-heading"><h3>${lane}</h3><span>${laneIdeas.length}${laneIdeas.length !== allLaneIdeas.length ? ` / ${allLaneIdeas.length}` : ""}</span></summary>
-                    ${laneIdeas.length ? `<div class="idea-list">${laneIdeas.map((idea, index) => renderCard(idea, index, laneIdeas.length)).join("")}</div>` : emptyState}
+                    ${laneIdeas.length ? `<div class="idea-list">${nudgeFirst(laneIdeas).map((idea, index) => renderCard(idea, index, laneIdeas.length)).join("")}</div>` : emptyState}
                 </details>`;
             }).join("");
     }
@@ -1559,6 +1613,41 @@ boardElement.addEventListener("click", event =>
                 case "pop-out-guide":
                     window.ideaGuide?.open({id: `walkthrough/${idea.id}`, kind: "walkthrough", eyebrow: "WALKTHROUGH", title: idea.title, text: ""});
                     break;
+                case "nudge":
+                    {
+                        const target = nudgeTarget(idea);
+
+                        if (!["Dopey", "Gourds"].includes(collaboratorName) || target === collaboratorName)
+                            {
+                                showNotice("Sign in to GitHub before nudging.", true);
+                                break;
+                            }
+
+                        const again = idea.nudge && idea.nudge.by === collaboratorName && idea.nudge.to === target;
+
+                        if (again && Date.now() - Date.parse(idea.nudge.at) < 60000)
+                            {
+                                showNotice(`You nudged ${target} less than a minute ago. Give the board a moment to reach them.`);
+                                break;
+                            }
+
+                        idea.nudge = {by: collaboratorName, to: target, at: new Date().toISOString(), count: again ? Math.min(99, (idea.nudge.count || 1) + 1) : 1};
+                        touchIdea(idea);
+                        render();
+                        save();
+                        showNotice(`Nudged ${target}: "${idea.title}" is now at the top of their board.`);
+                    }
+                    break;
+                case "nudge-ack":
+                    {
+                        const from = idea.nudge?.by || "your partner";
+                        delete idea.nudge;
+                        touchIdea(idea);
+                        render();
+                        save();
+                        showNotice(`Cleared. ${from} can see you're on it.`);
+                    }
+                    break;
                 case "takeover":
                     rememberBoard(`Take over: ${idea.title}`);
                     idea.activeBy = collaboratorName;
@@ -1819,6 +1908,16 @@ collaboratorStrip.addEventListener("click", event =>
         if (action === "debates")
             {
                 switchTab("debates");
+            }
+        else if (action === "nudges")
+            {
+                filters.status = "all";
+                statusFilter.value = "all";
+                switchTab("board");
+                persistFilters();
+                const first = boardElement.querySelector(".idea-card.is-nudged");
+                first?.closest("details:not([open])")?.setAttribute("open", "");
+                first?.scrollIntoView({behavior: "smooth", block: "center"});
             }
         else if (action === "my-work")
             {

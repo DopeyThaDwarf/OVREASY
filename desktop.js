@@ -143,7 +143,7 @@
                 play.setAttribute("aria-label", "Play OVREasy");
                 play.textContent = "\u25B6";
                 const say = (text, isError = false) => toast(text, isError);
-                play.addEventListener("click", async () =>
+                const playOvreasy = async () =>
                     {
                         play.disabled = true;
                         play.classList.add("is-starting");
@@ -165,6 +165,7 @@
                                     joined: `Joined ${result?.host}'s game. ${result?.browserOpened === false ? "I couldn't open your browser: see the Play report for the link." : opened} At the game's menu, pick Join and type ${result?.host}'s room code. Have fun!`,
                                     hosting: `${gone}${result?.fetched ? "Got Dopey's newest game. " : ""}You're hosting${result?.localState === "started" && result?.installed ? " (installed the game's packages first)" : ""}. ${opened} At the game's menu, pick Host and tell ${partner} your room code. ${partner} presses Play in his Idea Board, then joins with that code. Keep this PC on while you play.`,
                                     solo: `${gone}The game is open on this PC, but ${partner} can't join yet.`,
+                                    unreachable: `${result?.host} is hosting, but his game didn't answer. Nothing was started here, so you two don't end up in separate games. Ask ${result?.host} to press Play again, then press Play here. To host it yourself instead, just press Play again now.`,
                                     "no-folder": `${gone}There's no OVREasy game on this PC, and nobody is hosting right now. Ask ${partner} to press Play first, then press Play again to join him. Have the game? Press Play and pick its folder.`,
                                     "wrong-folder": `${gone}There's no OVREasy game in that folder or the folders inside it (the game folder has OVREasy.html in it). Ask ${partner} to press Play first, then press Play again to join him.`,
                                     "fetch-failed": `Couldn't download the game right now (${result?.message || "no connection"}). Check your internet and press Play again.`,
@@ -191,7 +192,103 @@
                                 play.disabled = false;
                                 play.classList.remove("is-starting");
                             }
+                    };
+
+                // Bad Eggs Online 2: joins your partner's game if they're playing, otherwise hosts it here.
+                const playBadEggs = async () =>
+                    {
+                        play.disabled = true;
+                        play.classList.add("is-starting");
+                        say("Cracking open Bad Eggs...");
+                        window.eggSounds?.play("crack");
+
+                        try
+                            {
+                                const result = await desktop.playBadEggs();
+                                const partner = result?.partner || "your partner";
+                                const gone = result?.partnerGone ? `${result.partnerGone}'s Bad Eggs wasn't answering, so you're hosting instead. ` : "";
+                                const messages = {
+                                    joined: result?.already
+                                        ? `You're already connected to ${result?.host}. Look for the Bad Eggs window.`
+                                        : result?.connected === false
+                                            ? `Bad Eggs opened, but it hasn't connected to ${result?.host} yet. Give it a minute. If the title bar still doesn't say ${result?.host} is connected, close Bad Eggs and press Play again.`
+                                            : `Bad Eggs is open and connected to ${result?.host}. Sign in as normal; when ${result?.host} creates a game, you join it by yourself.`,
+                                    unreachable: `${result?.host} is hosting Bad Eggs, but his game didn't answer. Nothing was started here, so you two don't end up in separate games. Ask ${result?.host} to press Play again, then press Play here. To host it yourself instead, just press Play again now.`,
+                                    hosting: result?.already
+                                        ? `You're already hosting Bad Eggs. ${partner} presses Play, picks Bad Eggs, and joins you.`
+                                        : `${gone}Bad Eggs is open and waiting for ${partner}. ${partner} presses Play and picks Bad Eggs. When the title bar says he's connected, create a game: he joins it by himself and bots fill the empty seats. Keep the game open while you play (it's the server for both of you).`,
+                                    solo: `${gone}Bad Eggs is open, but ${partner} can't join this time. See the Play report for why.`,
+                                    "no-game": `There's no Bad Eggs on this PC yet, and Dopey hasn't shared it. Ask Dopey to press Share, then press Play again.`,
+                                    "fetch-failed": `Couldn't download Bad Eggs right now (${result?.message || "no connection"}). Check your internet and press Play again.`,
+                                    error: "Couldn't start Bad Eggs. Restart the Idea Board and try again."
+                                };
+                                const good = (result?.state === "joined" && result?.connected !== false) || result?.state === "hosting";
+                                const detail = good ? "" : (result?.checks || []).map(c => `${c.ok ? "\u2714" : "\u2716"} ${c.step}${c.detail ? `: ${c.detail}` : ""}`).join("\n");
+                                toast(messages[result?.state] || messages.error, !good, detail);
+                                window.eggSounds?.play(good ? "chime" : "wobble");
+                            }
+                        catch (error)
+                            {
+                                toast(`Play hit a problem: ${error.message || error}. Restart the Idea Board and try again.`, true);
+                            }
+                        finally
+                            {
+                                play.disabled = false;
+                                play.classList.remove("is-starting");
+                            }
+                    };
+
+                // Play asks which game: a small menu under the button.
+                const menu = document.createElement("div");
+                menu.className = "play-chooser";
+                menu.setAttribute("role", "menu");
+                menu.hidden = true;
+                const choice = (label, hint, run) =>
+                    {
+                        const item = document.createElement("button");
+                        item.type = "button";
+                        item.setAttribute("role", "menuitem");
+                        item.className = "play-chooser-item";
+                        const strong = document.createElement("strong");
+                        strong.textContent = label;
+                        const small = document.createElement("small");
+                        small.textContent = hint;
+                        item.append(strong, small);
+                        item.addEventListener("click", () => { menu.hidden = true; run(); });
+                        return item;
+                    };
+                menu.append(
+                    choice("Play OVREasy", "Host or join in your browser", playOvreasy),
+                    desktop.playBadEggs ? choice("Play Bad Eggs", "Bad Eggs Online 2 with your partner", playBadEggs) : "");
+                document.body.append(menu);
+                const closeMenu = () => { menu.hidden = true; };
+                play.title = "Play: pick OVREasy or Bad Eggs. Joins your partner if they're playing, otherwise hosts here so they can join over the internet";
+                play.setAttribute("aria-label", "Play OVREasy or Bad Eggs");
+                play.setAttribute("aria-haspopup", "menu");
+                play.addEventListener("click", event =>
+                    {
+                        event.stopPropagation();
+
+                        if (!desktop.playBadEggs)
+                            {
+                                playOvreasy();
+                                return;
+                            }
+
+                        if (!menu.hidden)
+                            {
+                                closeMenu();
+                                return;
+                            }
+
+                        const box = play.getBoundingClientRect();
+                        menu.style.top = `${Math.round(box.bottom + 6)}px`;
+                        menu.style.left = `${Math.round(Math.max(8, box.left))}px`;
+                        menu.hidden = false;
+                        menu.querySelector("button")?.focus();
                     });
+                document.addEventListener("click", event => { if (!menu.contains(event.target)) closeMenu(); });
+                document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
                 refreshButton.parentElement.prepend(play);
                 desktop.onPlayProgress?.(data => toast(data?.text || ""));
             }
@@ -232,7 +329,7 @@
                                         const result = await desktop.shareGame();
                                         const mb = Math.max(1, Math.round((result?.size || 0) / 1048576));
                                         const messages = {
-                                            shared: `Shared the game (${mb} MB). Next time Gourds presses Play, it downloads this copy. Press Share again whenever the game changes.`,
+                                            shared: `Shared the game (${mb} MB)${result?.badEggs?.state === "shared" ? ` and Bad Eggs with ${result.badEggs.account}'s account (${Math.max(1, Math.round((result.badEggs.size || 0) / 1048576))} MB)` : result?.badEggs && result.badEggs.state !== "no-folder" ? `, but Bad Eggs didn't go up (${result.badEggs.message || result.badEggs.state})` : ""}. Next time Gourds presses Play, it downloads this copy. Press Share again whenever the game changes.`,
                                             "no-key": "Sign in to GitHub in Setup first, then Share can post the game.",
                                             "no-folder": "Couldn't find your OVREasy game (the folder with OVREasy.html). Pick your OVREasy folder in Setup, then press Share again.",
                                             error: `Couldn't share the game. ${result?.message || "Try again in a minute."}`
@@ -586,6 +683,18 @@
             {
                 $("desktop-update-version").textContent = data.version;
                 clearInterval(countdownTimer);
+
+                // A game is being played through this PC: no dialog and no countdown. The Update button glows, and the
+                // normal prompt comes back once hosting ends.
+                if (data.mode === "held")
+                    {
+                        if (updateDialog.open)
+                            {
+                                updateDialog.close();
+                            }
+
+                        return;
+                    }
 
                 if (data.mode === "countdown")
                     {
