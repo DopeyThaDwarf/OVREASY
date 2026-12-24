@@ -258,6 +258,119 @@
                 return idea;
             }
 
+        // Takes back one change (before -> after) on a board that may have moved on since: only what that change did
+        // is undone, and only where nobody touched the same thing afterwards. A card it added goes to Trash.
+        function undoChange(currentBoard, before, after, collaborator, now = new Date())
+            {
+                const board = JSON.parse(JSON.stringify(currentBoard));
+                board.ideas = board.ideas || [];
+                board.deletedIdeas = board.deletedIdeas || [];
+                const PLACE = ["status", "queueLane", "queueOrder", "activeBy"];
+                const CATEGORY = ["category", "categoryMode"];
+                const TRASH = ["deletedAt", "deletedBy", "purgeAfter"];
+                const STAMP = ["updatedAt", "updatedBy"];
+                const same = (left, right) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
+                const sameFields = (left, right, fields) => fields.every(field => same(left[field], right[field]));
+                const put = (target, source, fields) => fields.forEach(field =>
+                    {
+                        if (source[field] === undefined)
+                            {
+                                delete target[field];
+                            }
+                        else
+                            {
+                                target[field] = source[field];
+                            }
+                    });
+                const index = source => new Map([
+                    ...(source?.deletedIdeas || []).map(idea => [idea.id, {idea, trashed: true}]),
+                    ...(source?.ideas || []).map(idea => [idea.id, {idea, trashed: false}])
+                ]);
+                const olds = index(before);
+                const lanes = new Set();
+                let undone = 0;
+
+                for (const [id, made] of index(after))
+                    {
+                        const old = olds.get(id);
+                        const here = index(board).get(id);
+
+                        if (!here || (old && old.trashed === made.trashed && same(old.idea, made.idea)))
+                            {
+                                continue;
+                            }
+
+                        if (!old)
+                            {
+                                if (!here.trashed)
+                                    {
+                                        lanes.add(here.idea.queueLane);
+                                        moveToTrash(board, id, collaborator, now);
+                                        undone += 1;
+                                    }
+                                continue;
+                            }
+
+                        const card = here.idea;
+                        const was = JSON.stringify(card);
+                        const fields = [...new Set([...Object.keys(old.idea), ...Object.keys(made.idea)])]
+                            .filter(field => ![...PLACE, ...CATEGORY, ...TRASH, ...STAMP].includes(field));
+
+                        fields.filter(field => !same(old.idea[field], made.idea[field]) && same(card[field], made.idea[field]))
+                            .forEach(field => put(card, old.idea, [field]));
+
+                        if (!sameFields(old.idea, made.idea, CATEGORY) && sameFields(card, made.idea, CATEGORY))
+                            {
+                                put(card, old.idea, CATEGORY);
+                            }
+
+                        const moved = old.trashed !== made.trashed || !sameFields(old.idea, made.idea, PLACE);
+
+                        if (moved && here.trashed === made.trashed && sameFields(card, made.idea, ["status", "queueLane"]))
+                            {
+                                lanes.add(card.queueLane).add(old.idea.queueLane);
+                                put(card, old.idea, PLACE);
+
+                                if (here.trashed && !old.trashed)
+                                    {
+                                        put(card, {}, TRASH);
+                                        board.deletedIdeas = board.deletedIdeas.filter(idea => idea.id !== id);
+                                        board.ideas.push(card);
+                                    }
+                                else if (!here.trashed && old.trashed)
+                                    {
+                                        put(card, old.idea, TRASH);
+                                        board.ideas = board.ideas.filter(idea => idea.id !== id);
+                                        board.deletedIdeas.push(card);
+                                    }
+                            }
+
+                        // A neighbour that only slid along in the queue wasn't changed by anyone.
+                        const {queueOrder, ...cardNow} = card;
+                        const {queueOrder: oldOrder, ...cardWas} = JSON.parse(was);
+
+                        if (!same(cardNow, cardWas))
+                            {
+                                card.updatedAt = now.toISOString();
+                                card.updatedBy = collaborator || "Unknown";
+                            }
+
+                        if (JSON.stringify(card) !== was)
+                            {
+                                undone += 1;
+                            }
+                    }
+
+                // Cards go back to where they were in the list; cards added since stay at the end.
+                const places = new Map((before?.ideas || []).map((idea, place) => [idea.id, place]));
+                board.ideas = board.ideas
+                    .map((idea, place) => ({idea, place: places.get(idea.id) ?? places.size + place}))
+                    .sort((left, right) => left.place - right.place)
+                    .map(entry => entry.idea);
+                lanes.forEach(lane => QUEUE_LANES.has(lane) && reindexLane(board.ideas, lane));
+                return {board, undone};
+            }
+
         function toggleAssignee(idea, collaborator)
             {
                 if (!idea || (collaborator !== "Dopey" && collaborator !== "Gourds"))
@@ -377,5 +490,5 @@
                 return candidates[index];
             }
 
-        return {hasOpenDebate, queueInLane, moveToQueueEnd, handoffQueueItem, reorderQueueLane, removeFromQueue, activate, completeAndStartNext, moveToTrash, restoreFromTrash, toggleAssignee, formatIdeaSummary, formatWalkthroughPrompt, formatBoardSummary, summarizeBoard, pickInboxSpotlight};
+        return {hasOpenDebate, queueInLane, moveToQueueEnd, handoffQueueItem, reorderQueueLane, removeFromQueue, activate, completeAndStartNext, moveToTrash, restoreFromTrash, undoChange, toggleAssignee, formatIdeaSummary, formatWalkthroughPrompt, formatBoardSummary, summarizeBoard, pickInboxSpotlight};
     });

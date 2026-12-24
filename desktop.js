@@ -81,6 +81,7 @@
 
                 box.onclick = () => box.classList.remove("is-shown");
             }
+        window.ideaBoardToast = toast;   // ui/drafts.js uses this message box
 
         // ---------- Update button: one click checks, downloads and installs the newest version ----------
         if (refreshButton && !$("update-app") && desktop.updateOneClick)
@@ -654,7 +655,8 @@
                                 // Connected PCs open straight on the Overview, like the extension did.
                                 if (current.hasToken && typeof window.switchTab === "function")
                                     {
-                                        window.switchTab("pulse");
+                                        // After a crash the screen comes back on the tab that was open.
+                                        window.switchTab(current.afterCrash && window.ideaBoardLastTab?.() || "pulse");
                                     }
                                 else if (typeof window.switchTab === "function")
                                     {

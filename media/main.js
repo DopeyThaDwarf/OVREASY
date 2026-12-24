@@ -24,6 +24,11 @@ const editorTitle = document.getElementById("editor-title");
 const editorCategory = document.getElementById("editor-category");
 const editorAssignee = document.getElementById("editor-assignee");
 const editorDetails = document.getElementById("editor-details");
+const editorNote = document.createElement("p");
+editorNote.className = "editor-note";
+editorNote.setAttribute("role", "alert");
+editorNote.hidden = true;
+editorDetails.after(editorNote);
 const trashConfirmation = document.getElementById("trash-confirmation");
 const trashConfirmationMessage = document.getElementById("trash-confirmation-message");
 const generatedCard = document.getElementById("generated-card");
@@ -144,6 +149,7 @@ let pendingDebateIdeaId = null;
 // The number of the last board the app sent to this screen. A save sends it back so the merge knows exactly
 // which board the change was made on, even when a newer board was already on its way here.
 let boardRev = 0;
+let editorOpenedWith = null;      // what the edit window showed when it opened, to save only what was really changed
 let lastBoardContext = "";
 let board = {version: 3, updatedAt: new Date().toISOString(), ideas: [], discussions: [], deletedIdeas: [], purgedIdeaIds: []};
 
@@ -248,6 +254,7 @@ function promptPair(attribute, action, id, label, title, extraClass = "")
 function save(chatAction, ideaId)
     {
         board.updatedAt = new Date().toISOString();
+        history.settle(board);
         vscode.postMessage({type: "save", board, baseRev: boardRev, chatAction, ideaId, target: chatAction ? nextPromptTarget : null});
     }
 
@@ -276,9 +283,9 @@ function updateUndoButton()
             : "Nothing to undo yet";
     }
 
-function rememberBoard(label)
+function rememberBoard(label, options)
     {
-        history.push(board, label);
+        history.push(board, label, options);
         updateUndoButton();
     }
 
@@ -292,14 +299,35 @@ function undoLastChange()
                 return;
             }
 
-        board = entry.board;
+        // Only this change is taken back. Whatever the other person did since stays.
+        let after = entry.after;
+
+        if (entry.addsCard)
+            {
+                const known = new Set([...entry.board.ideas, ...(entry.board.deletedIdeas || [])].map(idea => idea.id));
+                const added = board.ideas
+                    .filter(idea => !known.has(idea.id) && idea.createdBy === collaboratorName && entry.label === `Add idea: ${idea.title}`)
+                    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))[0];
+                after = {...entry.board, ideas: [...entry.board.ideas, ...(added ? [added] : [])]};
+            }
+
+        const result = boardOperations.undoChange(board, entry.board, after || board, collaboratorName);
+        updateUndoButton();
+
+        if (!result.undone)
+            {
+                showNotice(`Nothing left to undo for "${entry.label}". The card has changed since.`);
+                return;
+            }
+
+        board = result.board;
         render();
         renderGeneratedIdea();
         renderReview();
         renderPulse();
+        renderTrash();
         save();
-        showNotice(`Undid: ${entry.label}`);
-        updateUndoButton();
+        showNotice(entry.addsCard ? `Undid: ${entry.label}. The card is in Trash.` : `Undid: ${entry.label}`);
     }
 
 function ideaSummary(idea, status)
@@ -330,6 +358,7 @@ function generateWalkthrough(ideaId)
 function persistViewState()
     {
         vscode.setState({
+            ...(vscode.getState() || {}),      // unfinished text (drafts.js) lives here too in VS Code
             viewStateVersion,
             generatorTypeId,
             generatorSeenByType,
@@ -624,9 +653,16 @@ function showDebateDialog(idea, discussion)
             }
     }
 
+// A card in Trash keeps its debate, but it only shows up again once the card is restored.
+function debatesOnBoard()
+    {
+        const trashed = new Set((board.deletedIdeas || []).map(idea => idea.id));
+        return board.discussions.filter(discussion => !trashed.has(discussion.ideaId));
+    }
+
 function renderDebates()
     {
-        const discussions = [...board.discussions].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
+        const discussions = debatesOnBoard().sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
         const openCount = discussions.filter(item => item.status === "open").length;
         debatesCollapseCount.textContent = String(discussions.length);
         debateCounts.innerHTML = `<span><b>${openCount}</b> open</span><span><b>${discussions.length - openCount}</b> resolved</span>`;
@@ -649,7 +685,7 @@ function renderCollaboratorStrip()
         const myLane = myQueueLane();
         const myCount = board.ideas.filter(idea => idea.status === "queue" && idea.queueLane === myLane).length;
         const sharedCount = board.ideas.filter(idea => idea.status === "queue" && idea.queueLane === "Shared").length;
-        const debateCount = board.discussions.filter(discussion => discussion.status === "open").length;
+        const debateCount = debatesOnBoard().filter(discussion => discussion.status === "open").length;
         const nudgeCount = board.ideas.filter(nudgedForMe).length;
         const nudgeButton = nudgeCount ? `<button data-strip-action="nudges" class="strip-nudge" title="Your partner wants these moving. They're at the top of the board."><b>${nudgeCount}</b> Nudge${nudgeCount === 1 ? "" : "s"} for you</button>` : "";
         collaboratorStrip.innerHTML = `<span><b>${escapeHtml(collaboratorName)}</b> signed in</span>${nudgeButton}<button data-strip-action="my-work"><b>${myCount}</b> My Queue</button><button data-strip-action="shared"><b>${sharedCount}</b> Shared</button><button data-strip-action="debates"><b>${debateCount}</b> Open Debates</button>`;
@@ -676,6 +712,7 @@ function renderTrash()
         trashList.innerHTML = deletedIdeas.map(idea =>
             {
                 const daysRemaining = Math.max(1, Math.ceil((Date.parse(idea.purgeAfter) - Date.now()) / (24 * 60 * 60 * 1000)));
+                const talk = board.discussions.find(discussion => discussion.ideaId === idea.id)?.messages.length || 0;
                 return `<article class="idea-card trash-card ${categoryClass(idea.category)}">
                     <div class="card-heading">
                         <div>
@@ -685,7 +722,7 @@ function renderTrash()
                         <span class="trash-days" title="Days until permanent removal">${daysRemaining}d</span>
                     </div>
                     ${idea.details ? `<p>${escapeHtml(idea.details)}</p>` : '<p class="muted">No notes.</p>'}
-                    <p class="idea-attribution">Deleted by ${escapeHtml(idea.deletedBy || "Unknown")} on ${formatShortDate(idea.deletedAt)} · permanently removed ${formatShortDate(idea.purgeAfter)}</p>
+                    <p class="idea-attribution">Deleted by ${escapeHtml(idea.deletedBy || "Unknown")} on ${formatShortDate(idea.deletedAt)} · permanently removed ${formatShortDate(idea.purgeAfter)}${talk ? ` · its debate (${talk} message${talk === 1 ? "" : "s"}) comes back with it` : ""}</p>
                     <div class="card-actions"><button data-trash-action="restore" data-id="${escapeHtml(idea.id)}" title="Restore this idea to Inbox">Restore to Inbox</button></div>
                 </article>`;
             }).join("");
@@ -1439,7 +1476,7 @@ captureForm.addEventListener("submit", event =>
                 return;
             }
 
-        rememberBoard(`Add idea: ${title}`);
+        rememberBoard(`Add idea: ${title}`, {addsCard: true});
         const selectedCategory = captureCategory.value;
         vscode.postMessage({type: "capture", idea: {
             title,
@@ -1592,6 +1629,8 @@ boardElement.addEventListener("click", event =>
                     editorDetails.value = idea.details;
                     populateEditorCategories(idea);
                     editorAssignee.value = idea.assignedTo || "Unassigned";
+                    editorOpenedWith = {title: idea.title, details: idea.details || "", category: editorCategory.value, assignedTo: editorAssignee.value};
+                    editorNote.hidden = true;
                     editor.showModal();
                     editorTitle.focus();
                     break;
@@ -1736,14 +1775,58 @@ editorForm.addEventListener("submit", event =>
                 return;
             }
 
+        // The card can change on the other PC while this window is open. Save only what was changed here, so the
+        // other person's words stay. If both changed the notes, show both before saving.
+        const opened = editorOpenedWith || {};
+        const title = editorTitle.value.trim();
+        const details = editorDetails.value.trim();
+        const theirs = (idea.details || "").trim();
+
+        if (details !== (opened.details || "").trim() && theirs !== (opened.details || "").trim() && !details.includes(theirs))
+            {
+                const together = `${details}\n\n[${idea.updatedBy || "The other person"} wrote]\n${theirs}`;
+
+                if (together.length <= 4000)
+                    {
+                        editorDetails.value = together;
+                        editorDetails.dispatchEvent(new Event("input", {bubbles: true}));
+                        editorOpenedWith = {...opened, details: idea.details};
+                        editorDetails.focus();
+                        editorDetails.setSelectionRange(details.length, details.length);
+                        editorNote.textContent = `${idea.updatedBy || "The other person"} changed these notes while you were typing. Their words are under yours now. Tidy up, then press Save again.`;
+                        editorNote.hidden = false;
+                        return;
+                    }
+            }
+
         rememberBoard(`Edit idea: ${idea.title}`);
-        idea.title = editorTitle.value.trim();
-        idea.details = editorDetails.value.trim();
-        idea.categoryMode = editorCategory.value === "auto" ? "auto" : "manual";
-        idea.category = idea.categoryMode === "auto"
-            ? inferCategory(idea.title, idea.details)
-            : editorCategory.value.replace(/^manual:/, "");
-        idea.assignedTo = editorAssignee.value;
+
+        if (title !== opened.title)
+            {
+                idea.title = title;
+            }
+
+        if (details !== (opened.details || "").trim())
+            {
+                idea.details = details;
+            }
+
+        if (editorCategory.value !== opened.category)
+            {
+                idea.categoryMode = editorCategory.value === "auto" ? "auto" : "manual";
+                idea.category = editorCategory.value.replace(/^manual:/, "");
+            }
+
+        if (idea.categoryMode !== "manual")
+            {
+                idea.category = inferCategory(idea.title, idea.details);
+            }
+
+        if (editorAssignee.value !== opened.assignedTo)
+            {
+                idea.assignedTo = editorAssignee.value;
+            }
+
         touchIdea(idea);
         editor.close();
         render();

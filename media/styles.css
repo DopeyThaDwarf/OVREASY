@@ -562,6 +562,17 @@ select {
     font-size: 11px;
 }
 
+.editor-note {
+    margin: 0 0 12px;
+    border-left: 3px solid var(--danger);
+    padding: 7px 9px;
+    background: var(--soft);
+}
+
+.editor-note[hidden] {
+    display: none;
+}
+
 .notice.error {
     border-left-color: var(--danger);
 }
